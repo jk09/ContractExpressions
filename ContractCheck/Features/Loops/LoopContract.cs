@@ -41,6 +41,7 @@ public sealed partial class LoopContract
     private readonly bool check;
     private Func<long>? variant;
     private string? variantText;
+    private string? variantTag;
     private Action? initialization;
     private Func<bool>? exit;
     private Action? body;
@@ -93,9 +94,10 @@ public sealed partial class LoopContract
 
     /// <summary>Sets the loop variant: an integer that stays non-negative and decreases with every iteration.</summary>
     /// <param name="variant">Computes the variant.</param>
+    /// <param name="tag">An optional name, like Eiffel's <c>variant decreasing: …</c>; reported before the variant's values.</param>
     /// <param name="variantText">Filled in by the compiler: the source text of <paramref name="variant"/>.</param>
     /// <exception cref="InvalidOperationException">The loop already started, or it already has a variant.</exception>
-    public LoopContract Variant(Func<long> variant, [CallerArgumentExpression(nameof(variant))] string? variantText = null)
+    public LoopContract Variant(Func<long> variant, string? tag = null, [CallerArgumentExpression(nameof(variant))] string? variantText = null)
     {
         ArgumentNullException.ThrowIfNull(variant);
         EnsureNotStarted();
@@ -105,6 +107,7 @@ public sealed partial class LoopContract
         }
 
         this.variant = variant;
+        variantTag = tag;
         this.variantText = SourceText(variantText);
         return this;
     }
@@ -233,15 +236,15 @@ public sealed partial class LoopContract
         long value = variant();
         long? previous = lastVariant;
         lastVariant = value;
-        string variantContract = $"loop variant: {variantText}";
+        string variantContract = variantTag is null ? $"loop variant: {variantText}" : $"loop variant {variantTag}: {variantText}";
         if (value < 0)
         {
-            Report($"{variantText} >= 0", $"the variant is {value}", variantContract, $"loop variant in {site}, {when}");
+            Report($"{variantText} >= 0", VariantMessage($"the variant is {value}"), variantContract, $"loop variant in {site}, {when}");
         }
 
         if (!entry && previous is long before && value >= before)
         {
-            Report($"{variantText} < {before}", $"the variant was {before} and is {value}: it must decrease", variantContract, $"loop variant in {site}, {when}");
+            Report($"{variantText} < {before}", VariantMessage($"the variant was {before} and is {value}: it must decrease"), variantContract, $"loop variant in {site}, {when}");
         }
     }
 
@@ -255,6 +258,8 @@ public sealed partial class LoopContract
             Member: null,
             MethodName: member,
             Location: location));
+
+    private string VariantMessage(string detail) => variantTag is null ? detail : $"{variantTag} ({detail})";
 
     /// <summary>Strips the <c>() =&gt;</c> of a lambda, so the text reads like a condition.</summary>
     private static string SourceText(string? text)

@@ -253,7 +253,7 @@ while (low < high)
 
 The invariants are checked on entry and after every iteration; the variant must be non-negative at every check and
 decrease with every iteration. A failure is reported like the other clauses (`Contract.ContractFailed`, then
-`ContractViolationException` of kind `Invariant`, `ContractText` `loop invariant in_range: …` or `loop variant: …`,
+`ContractViolationException` of kind `Invariant`, `ContractText` `loop invariant in_range: …` or `loop variant [tag]: …`,
 `Method` = the enclosing method). Loop clauses are checked at the `Full` checking level only, like `Assert`;
 `Dbc.Loop(check: flag)` switches one loop's checks on and off with the caller's own setting.
 

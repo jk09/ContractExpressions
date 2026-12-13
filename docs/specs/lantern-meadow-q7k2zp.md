@@ -47,11 +47,11 @@
 
 ## 7. Functional Requirements
 
-1. `Dbc.Loop()` returns a `LoopContract`; `Invariant(Func<bool>, tag?)` adds invariants, `Variant(Func<long>)` sets the single variant, `From`, `Until`, `Body` set the Eiffel parts, all before the loop starts.
+1. `Dbc.Loop()` returns a `LoopContract`; `Invariant(Func<bool>, tag?)` adds invariants, `Variant(Func<long>, tag?)` sets the single variant, `From`, `Until`, `Body` set the Eiffel parts, all before the loop starts.
 2. `Run()` executes `From`, checks the clauses, then while `Until` is false runs `Body` and checks the clauses; it returns the iteration count.
 3. `Start()` runs `From` (if any) and checks the clauses; `Step()` counts an iteration and checks the clauses.
 4. A check evaluates every invariant in declaration order, then the variant: it must be ≥ 0, and after an iteration < the previous value.
-5. A failure raises `Contract.ContractFailed` and throws `ContractViolationException` (kind `Invariant`, `Condition` = the clause's source text, `UserMessage` = the tag or the variant values, `ContractText` = `loop invariant <tag>: …` / `loop variant: …`, `Method` = the enclosing method) unless a handler marks it handled.
+5. A failure raises `Contract.ContractFailed` and throws `ContractViolationException` (kind `Invariant`, `Condition` = the clause's source text, `UserMessage` = the tag, or for the variant its tag and values, `ContractText` = `loop invariant <tag>: …` / `loop variant: …`, `Method` = the enclosing method) unless a handler marks it handled.
 6. Below `ContractCheckingLevel.Full` no condition or variant is evaluated; neither are they for `Dbc.Loop(check: false)`.
 7. Usage errors (clause after start, second variant/From/Until/Body, `Step` before `Start`, `Run` without `Until`/`Body`, null delegates) throw `InvalidOperationException` / `ArgumentNullException`.
 

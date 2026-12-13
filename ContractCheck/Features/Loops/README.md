@@ -4,7 +4,7 @@ Eiffel's loop invariants and loop variants (`from … invariant … until … lo
 
 ## Entry points
 - `Dbc.Loop()` – creates a `LoopContract`, recording the enclosing method, file and line for failure messages; `Dbc.Loop(bool check)` for loops whose checks the caller switches on and off – `Dbc.Loop.cs`
-- `LoopContract.Invariant(cond, tag)` / `.Variant(expr)` – the clauses; the compiler fills in their source text (`CallerArgumentExpression`) – `LoopContract.cs`
+- `LoopContract.Invariant(cond, tag)` / `.Variant(expr, tag)` – the clauses; the compiler fills in their source text (`CallerArgumentExpression`) – `LoopContract.cs`
 - Eiffel form: `.From(init).Until(exit).Body(iteration).Run()`; any C# loop: `.Start()` before it, `.Step()` at the end of each iteration – `LoopContract.cs`
 
 ## Invariants

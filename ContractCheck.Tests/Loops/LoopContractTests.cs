@@ -138,6 +138,20 @@ public class LoopContractTests
     }
 
     [Fact]
+    public void A_tagged_variant_names_its_tag()
+    {
+        int i = 0;
+        ContractViolationException exception = Expect.Violation(ContractFailureKind.Invariant, () => Dbc.Loop()
+            .Until(() => i == 10)
+            .Body(() => i++)
+            .Variant(() => 5, "decreasing")
+            .Run());
+
+        Assert.Equal("loop variant decreasing: 5", exception.ContractText);
+        Assert.Equal("decreasing (the variant was 5 and is 5: it must decrease)", exception.UserMessage);
+    }
+
+    [Fact]
     public void Variant_that_increases_fails()
     {
         int i = 0;
