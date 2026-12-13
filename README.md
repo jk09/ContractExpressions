@@ -218,6 +218,45 @@ Dbc.Def(static (IStack s, string item) => s.Push(item),
 Interface invariants are checked by `Dbc.Make` and after every member except property getters and methods marked
 `[Pure]` – never on entry, and not when the member throws.
 
+### Loop invariants and variants
+
+Eiffel's `from … invariant … until … loop … variant … end` has no C# keywords; `Dbc.Loop()` provides it inside any
+method body (no proxy needed). The Eiffel-shaped form runs the loop itself:
+
+```csharp
+int i = 0, max = 0;
+Dbc.Loop()
+    .From(() => { i = 0; max = a[0]; })
+    .Invariant(() => 0 <= i && i < a.Length, "in_range")
+    .Invariant(() => Contract.ForAll(0, i + 1, j => a[j] <= max), "is_max_so_far")   // across … all
+    .Invariant(() => Contract.Exists(0, i + 1, j => a[j] == max), "max_present")     // across … some
+    .Until(() => i == a.Length - 1)
+    .Body(() => { i++; if (a[i] > max) max = a[i]; })
+    .Variant(() => a.Length - 1 - i)
+    .Run();
+```
+
+Around an ordinary `for`/`while`/`foreach` loop (with `break`, `ref` locals or `await`), declare the clauses, call
+`Start()` before the loop and `Step()` as the last statement of each iteration:
+
+```csharp
+LoopContract loop = Dbc.Loop()
+    .Invariant(() => 0 <= low && low <= high && high <= sorted.Length, "in_range")
+    .Variant(() => high - low)
+    .Start();
+while (low < high)
+{
+    …
+    loop.Step();
+}
+```
+
+The invariants are checked on entry and after every iteration; the variant must be non-negative at every check and
+decrease with every iteration. A failure is reported like the other clauses (`Contract.ContractFailed`, then
+`ContractViolationException` of kind `Invariant`, `ContractText` `loop invariant in_range: …` or `loop variant [tag]: …`,
+`Method` = the enclosing method). Loop clauses are checked at the `Full` checking level only, like `Assert`;
+`Dbc.Loop(check: flag)` switches one loop's checks on and off with the caller's own setting.
+
 ### Async members
 
 For members returning `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`, preconditions run before the call;
@@ -401,7 +440,8 @@ Copy the skill folder (and the ContractCheck projects or packages) into your rep
   ([spec](docs/specs/quartz-willow-x7kgtw.md)).
 - **Process-wide checking level.** One level for all proxies; `[ContractOption]` switches single interfaces or
   members off.
-- **One contract per interface, not per method body.** Contracts describe the interface every implementation shares.
+- **One contract per interface, not per method body.** Contracts describe the interface every implementation shares;
+  the only clauses inside method bodies are loop contracts (`Dbc.Loop`).
 
 ## Migrating from ContractExpressions and ContractExpressions4
 
@@ -429,7 +469,7 @@ ContractCheck replaces both earlier projects of this repository. Rename the name
 
 | Path | Contents |
 |---|---|
-| `ContractCheck/` | The library; `Features/Definitions`, `Features/Enforcement`, `Features/Failures` ([index](docs/features.md)) |
+| `ContractCheck/` | The library; `Features/Definitions`, `Features/Enforcement`, `Features/Failures`, `Features/Loops` ([index](docs/features.md)) |
 | `ContractCheck.FsCheck/` | `DbcPropertyTest` for FsCheck |
 | `ContractCheck.DependencyInjection/` | `AddContractChecks` for Microsoft.Extensions.DependencyInjection |
 | `ContractCheck.Analyzers/`, `ContractCheck.CodeFixes/` | The Roslyn analyzer and its code fix, packed into the ContractCheck package |

@@ -6,7 +6,7 @@
 | --- | --- |
 | **Feature name** | ContractCheck improvements: analyzer, checking levels, precondition-inheritance warning, DI + CI, ref/out contracts, generated call sequences |
 | **Spec ID** | canyon-tundra-ymf1vj |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |

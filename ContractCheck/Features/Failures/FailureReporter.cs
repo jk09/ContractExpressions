@@ -10,10 +10,12 @@ internal readonly record struct ContractFailure(
     string Condition,
     string? UserMessage,
     string ContractText,
-    Type InterfaceType,
+    Type? InterfaceType,
     MethodInfo? Member,
     Exception? ThrownException = null,
-    Type? TypedException = null);
+    Type? TypedException = null,
+    string? MethodName = null,
+    string? Location = null);
 
 /// <summary>
 /// Reports contract failures the way the CodeContracts runtime did: raise <see cref="Contract.ContractFailed"/> first,
@@ -56,18 +58,21 @@ internal static class FailureReporter
 
         throw new ContractViolationException(
             failure.Kind,
-            failure.Member?.Name ?? ContractViolationException.CreationMethodName,
+            failure.Member?.Name ?? failure.MethodName ?? ContractViolationException.CreationMethodName,
             failure.ContractText,
             failure.Condition,
             failure.UserMessage,
             failure.InterfaceType,
             failure.Member,
-            $"{displayMessage} ({Location(failure.InterfaceType, failure.Member)})",
+            $"{displayMessage} ({failure.Location ?? Location(failure.InterfaceType, failure.Member)})",
             failure.ThrownException ?? unwound);
     }
 
-    private static string Location(Type interfaceType, MethodInfo? member) =>
-        member is null
-            ? $"in {TypeNames.Format(interfaceType)}, checked by Dbc.Make"
-            : $"in {TypeNames.Format(interfaceType)}.{member.Name}";
+    private static string Location(Type? interfaceType, MethodInfo? member) =>
+        (interfaceType, member) switch
+        {
+            (null, _) => "outside a proxy",
+            (_, null) => $"in {TypeNames.Format(interfaceType)}, checked by Dbc.Make",
+            _ => $"in {TypeNames.Format(interfaceType)}.{member.Name}",
+        };
 }

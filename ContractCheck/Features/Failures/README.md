@@ -1,11 +1,11 @@
 # Failures
 
-Reports contract failures the way CodeContracts did: raise `Contract.ContractFailed`, then throw `ContractViolationException` (or the `Requires<TException>` exception) unless a handler marked the failure handled.
+Reports contract failures (of proxies and of loop contracts) the way CodeContracts did: raise `Contract.ContractFailed`, then throw `ContractViolationException` (or the `Requires<TException>` exception) unless a handler marked the failure handled.
 
 ## Entry points
 - `ContractViolationException` – public; `Kind`, `Method`, `Condition`, `UserMessage`, `ContractText`, `InterfaceType`, `Member` – `ContractViolationException.cs`
 - `GetContractFailureKind()` / `IsEntryCheckFailure()` extensions – `ContractFailureExtensions.cs`
-- `FailureReporter.Report` – raises the event and decides handled / throw – `FailureReporter.cs`
+- `FailureReporter.Report` – raises the event and decides handled / throw; failures outside a proxy (loop contracts) carry their own method name and location – `FailureReporter.cs`
 - `TypedExceptionFactory` – builds `Requires<TException>` exceptions with the legacy constructor rules – `TypedExceptionFactory.cs`
 
 ## Invariants
@@ -24,4 +24,4 @@ Reports contract failures the way CodeContracts did: raise `Contract.ContractFai
 |---|---|---|---|
 | – | | | |
 
-Spec: amber-harbor-v9p6ri · ADRs: 0002
+Spec: amber-harbor-v9p6ri, lantern-meadow-q7k2zp · ADRs: 0002, 0011
