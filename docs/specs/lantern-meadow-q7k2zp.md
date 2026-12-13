@@ -6,7 +6,7 @@
 | --- | --- |
 | **Feature name** | Loop invariants and loop variants (`Dbc.Loop`) |
 | **Spec ID** | lantern-meadow-q7k2zp |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
