@@ -74,6 +74,10 @@ IStack stack = Dbc.Make<IStack>(new Stack());   // checks the invariants, then r
 | `Invariant(cond[, msg])` – interface form | after `Dbc.Make` and after every non-pure member | kind `Invariant` |
 | `Invariant(…)` inside a member's `Dbc.Def` | at that member's exit | kind `Invariant` |
 
+- Loop contracts inside method bodies: `Dbc.Loop().Invariant(() => cond, "tag").Variant(() => n).Start()` before
+  the loop and `loop.Step()` as the last statement of each iteration (or the Eiffel form `.From(…).Until(…).Body(…).Run()`).
+  Checked on entry and after every iteration (variant ≥ 0 and strictly decreasing), at `Full` only; a failure is kind
+  `Invariant` (`ContractText` starts with `loop invariant` / `loop variant`), so it fails a property, never discards it.
 - Order per call: entry checks (definition order) → old values captured → target runs → `EnsuresOnThrow` if it threw →
   `Ensures` → member invariants → interface invariants. Invariants are not checked on entry.
 - Pure members skip the interface-invariant check: property getters and methods marked `[Pure]`.

@@ -4,7 +4,7 @@ using System.Reflection;
 namespace ContractCheck;
 
 /// <summary>
-/// Thrown by a <see cref="Dbc.Make{T}(T)"/> proxy when a contract clause does not hold
+/// Thrown by a <see cref="Dbc.Make{T}(T)"/> proxy or a <see cref="LoopContract"/> when a contract clause does not hold
 /// and no <see cref="Contract.ContractFailed"/> handler marked the failure as handled.
 /// </summary>
 /// <remarks>
@@ -50,7 +50,10 @@ public sealed class ContractViolationException : Exception
     /// <summary>The kind of the failed clause.</summary>
     public ContractFailureKind Kind { get; }
 
-    /// <summary>The name of the checked member (for example <c>Add</c> or <c>get_Count</c>), or <see cref="CreationMethodName"/>.</summary>
+    /// <summary>
+    /// The name of the checked member (for example <c>Add</c> or <c>get_Count</c>), <see cref="CreationMethodName"/>, or for
+    /// a loop contract the method that contains the loop.
+    /// </summary>
     public string Method { get; }
 
     /// <summary>The source text of the failed clause, for example <c>Contract.Requires(value &gt; 0)</c>.</summary>
@@ -62,9 +65,9 @@ public sealed class ContractViolationException : Exception
     /// <summary>The user message of the failed clause, if it has one.</summary>
     public string? UserMessage { get; }
 
-    /// <summary>The contract interface whose proxy detected the failure.</summary>
+    /// <summary>The contract interface whose proxy detected the failure; <see langword="null"/> for a loop contract.</summary>
     public Type? InterfaceType { get; }
 
-    /// <summary>The checked interface member, or <see langword="null"/> for checks made by <see cref="Dbc.Make{T}(T)"/>.</summary>
+    /// <summary>The checked interface member, or <see langword="null"/> for checks made by <see cref="Dbc.Make{T}(T)"/> and loop contracts.</summary>
     public MethodInfo? Member { get; }
 }
