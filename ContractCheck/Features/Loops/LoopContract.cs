@@ -6,7 +6,7 @@ namespace ContractCheck;
 
 /// <summary>
 /// The loop invariants and the loop variant of one loop – Eiffel's <c>from … invariant … until … loop … variant … end</c>.
-/// Create one with <see cref="Dbc.Loop"/> right before the loop.
+/// Create one with <see cref="Dbc.Loop(string, string, int)"/> right before the loop.
 /// </summary>
 /// <remarks>
 /// <para>Two ways to use it:</para>
@@ -29,7 +29,7 @@ namespace ContractCheck;
 /// starts with <c>loop invariant</c> or <c>loop variant</c>, and its <see cref="ContractViolationException.Method"/>
 /// is the method that created the loop contract. The clauses are checked only at
 /// <see cref="ContractCheckingLevel.Full"/>, like <c>Contract.Assert</c>; below it the conditions and the variant are not
-/// evaluated.
+/// evaluated. <see cref="Dbc.Loop(bool, string, string, int)"/> switches the checks of one loop off.
 /// </para>
 /// <para>An instance belongs to one execution of one loop; it is not thread-safe.</para>
 /// </remarks>
@@ -38,6 +38,7 @@ public sealed partial class LoopContract
     private readonly List<Clause> invariants = [];
     private readonly string member;
     private readonly string site;
+    private readonly bool check;
     private Func<long>? variant;
     private string? variantText;
     private Action? initialization;
@@ -45,8 +46,9 @@ public sealed partial class LoopContract
     private Action? body;
     private long? lastVariant;
 
-    internal LoopContract(string member, string file, int line)
+    internal LoopContract(bool check, string member, string file, int line)
     {
+        this.check = check;
         this.member = member;
         site = $"{member}, {Path.GetFileName(file)}:{line}";
     }
@@ -206,7 +208,7 @@ public sealed partial class LoopContract
 
     private void Check(bool entry)
     {
-        if (CheckingLevels.Current != ContractCheckingLevel.Full)
+        if (!check || CheckingLevels.Current != ContractCheckingLevel.Full)
         {
             // Unchecked iterations break the chain of variant values: start a new one at the next checked iteration.
             lastVariant = null;

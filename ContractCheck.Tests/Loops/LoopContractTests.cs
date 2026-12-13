@@ -8,7 +8,7 @@ using FsCheck.Xunit;
 namespace ContractCheck.Tests.Loops;
 
 /// <summary>
-/// <see cref="Dbc.Loop"/>: Eiffel's loop invariants and loop variant. The invariants are checked on entry and after every
+/// <see cref="Dbc.Loop(string, string, int)"/>: Eiffel's loop invariants and loop variant. The invariants are checked on entry and after every
 /// iteration, the variant must stay non-negative and decrease with every iteration, and failures are reported like
 /// every other contract failure.
 /// </summary>
@@ -247,6 +247,29 @@ public class LoopContractTests
 
         Assert.Equal("is_max_so_far", exception.UserMessage);
         Assert.Equal(2, loop.Iterations);
+    }
+
+    [Fact]
+    public void A_loop_contract_switched_off_evaluates_nothing_but_Run_still_loops()
+    {
+        int evaluations = 0;
+        int i = 0;
+        LoopContract loop = Dbc.Loop(check: false)
+            .Invariant(() => ++evaluations < 0)
+            .Until(() => i == 3)
+            .Body(() => i++)
+            .Variant(() => ++evaluations);
+
+        Assert.Equal(3, loop.Run());
+        Assert.Equal(0, evaluations);
+        Assert.Null(loop.LastVariant);
+    }
+
+    [Fact]
+    public void A_loop_contract_switched_on_checks_like_Dbc_Loop()
+    {
+        int i = 0;
+        Expect.Violation(ContractFailureKind.Invariant, () => Dbc.Loop(check: true).Invariant(() => i > 0).Start());
     }
 
     [Fact]

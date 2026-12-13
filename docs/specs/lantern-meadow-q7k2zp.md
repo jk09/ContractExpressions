@@ -52,7 +52,7 @@
 3. `Start()` runs `From` (if any) and checks the clauses; `Step()` counts an iteration and checks the clauses.
 4. A check evaluates every invariant in declaration order, then the variant: it must be ≥ 0, and after an iteration < the previous value.
 5. A failure raises `Contract.ContractFailed` and throws `ContractViolationException` (kind `Invariant`, `Condition` = the clause's source text, `UserMessage` = the tag or the variant values, `ContractText` = `loop invariant <tag>: …` / `loop variant: …`, `Method` = the enclosing method) unless a handler marks it handled.
-6. Below `ContractCheckingLevel.Full` no condition or variant is evaluated.
+6. Below `ContractCheckingLevel.Full` no condition or variant is evaluated; neither are they for `Dbc.Loop(check: false)`.
 7. Usage errors (clause after start, second variant/From/Until/Body, `Step` before `Start`, `Run` without `Until`/`Body`, null delegates) throw `InvalidOperationException` / `ArgumentNullException`.
 
 ## 8. Non-Functional Requirements
@@ -76,7 +76,7 @@
 - [x] AC3: A variant passes exactly when non-negative and strictly decreasing (FsCheck) – `Variants_pass_exactly_when_non_negative_and_strictly_decreasing`.
 - [x] AC4: `Start`/`Step` work around `while` and `foreach` with `break` – `LoopContractTests`.
 - [x] AC5: Failures raise `Contract.ContractFailed`, are kind `Invariant`, and are not entry-check failures – `LoopContractEventTests`, `LoopSampleTests`.
-- [x] AC6: Below `Full` no clause is evaluated – `LoopContractSettingsTests`.
+- [x] AC6: Below `Full`, or with `Dbc.Loop(check: false)`, no clause is evaluated – `LoopContractSettingsTests`, `A_loop_contract_switched_off_evaluates_nothing_but_Run_still_loops`.
 - [x] AC7: The samples use loop contracts (`MaxUtils`, `ArrayExtensions`, new `Loops/LoopAlgorithms`), with property tests in `ContractCheck.Samples.PropertyTests` (`LoopAlgorithmsProperties`).
 - [x] AC8: `dotnet test ContractExpressions.sln` passes in Debug and Release.
 - [x] AC9: README, feature README, features index, ADR 0011 and the skill reference document `Dbc.Loop`.
@@ -92,4 +92,4 @@
 
 ## 14. Changes during implementation
 
-None.
+- Added `Dbc.Loop(bool check)`: Bassia keeps its contract checks off by default (`BASSIA_CONTRACTS`), so its loop contracts need a per-call-site switch rather than the process-wide checking level.

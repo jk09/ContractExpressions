@@ -4,7 +4,7 @@ namespace ContractCheck.Samples.PropertyTests;
 
 /// <summary>
 /// Properties of <see cref="ILoopAlgorithms"/>: the members' postconditions and, inside the implementation, their loop
-/// invariants and variants (<see cref="Dbc.Loop"/>) are checked on every generated input. A loop contract failure is a
+/// invariants and variants (<see cref="Dbc.Loop(string, string, int)"/>) are checked on every generated input. A loop contract failure is a
 /// <see cref="System.Diagnostics.Contracts.ContractFailureKind.Invariant"/> violation, so it fails the property.
 /// </summary>
 public class LoopAlgorithmsProperties

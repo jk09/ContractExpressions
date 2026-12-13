@@ -42,5 +42,21 @@ public static partial class Dbc
     public static LoopContract Loop(
         [CallerMemberName] string member = "",
         [CallerFilePath] string file = "",
-        [CallerLineNumber] int line = 0) => new(member, file, line);
+        [CallerLineNumber] int line = 0) => new(check: true, member, file, line);
+
+    /// <summary>
+    /// Starts the contract of a loop that is checked only when <paramref name="check"/> is <see langword="true"/> – for
+    /// code that switches its contract checks on and off (a configuration flag, an environment variable). Unchecked,
+    /// the clauses are recorded but never evaluated; <see cref="LoopContract.Run"/> still executes the loop.
+    /// </summary>
+    /// <param name="check">Whether the clauses are checked (at <see cref="ContractCheckingLevel.Full"/>).</param>
+    /// <param name="member">Filled in by the compiler: the method that contains the loop, reported on failures.</param>
+    /// <param name="file">Filled in by the compiler: the source file, reported on failures.</param>
+    /// <param name="line">Filled in by the compiler: the source line, reported on failures.</param>
+    /// <returns>A loop contract to declare the clauses on.</returns>
+    public static LoopContract Loop(
+        bool check,
+        [CallerMemberName] string member = "",
+        [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0) => new(check, member, file, line);
 }

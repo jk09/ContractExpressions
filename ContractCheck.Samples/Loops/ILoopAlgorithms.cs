@@ -5,7 +5,7 @@ using System.Diagnostics.Contracts;
 namespace ContractCheck.Samples.Loops;
 
 /// <summary>
-/// Classic loops with Eiffel loop contracts (<see cref="Dbc.Loop"/>): the implementation states the loop invariants and
+/// Classic loops with Eiffel loop contracts (<see cref="Dbc.Loop(string, string, int)"/>): the implementation states the loop invariants and
 /// variants, the contract class states what the loops achieve.
 /// </summary>
 [ContractClass(typeof(LoopAlgorithmsContracts))]
