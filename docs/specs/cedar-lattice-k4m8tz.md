@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Decidable contracts (`[DecidableContracts]`, analyzer CCK0009) |
 | **Spec ID** | cedar-lattice-k4m8tz |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-14 12:00 +00:00 |
-| **Last updated** | 2026-12-14 14:00 +00:00 |
+| **Last updated** | 2026-12-14 12:50 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (new: the opt-in attribute and the feature README); `ContractCheck.Analyzers` (new `DecidabilityAnalyzer`, descriptor CCK0009); `ContractCheck.Samples` (one contract class opts in) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | Design doc "Design by Contract: Program Verification in Eiffel, C# and F#": §2.10 *Decidability and what tools can do*, §7.5 *Refinement types*, §9.5 *Purity*, §10.1 *How a deductive verifier works* |
