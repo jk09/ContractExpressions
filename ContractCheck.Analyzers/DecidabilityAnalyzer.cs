@@ -9,8 +9,8 @@ using Microsoft.CodeAnalysis.Operations;
 namespace ContractCheck.Analyzers;
 
 /// <summary>
-/// In classes and assemblies marked <c>[DecidableContracts]</c>, reports clause conditions outside the decidable fragment
-/// (CCK0009): quantifier-free linear arithmetic, equality with uninterpreted pure functions, and bounded integer
+/// In methods, types and assemblies marked <c>[DecidableContracts]</c>, reports <c>Dbc.Def</c> clause conditions and
+/// <c>Dbc.Loop</c> invariants, variants and exit conditions outside the decidable fragment (CCK0009): quantifier-free linear arithmetic, equality with uninterpreted pure functions, and bounded integer
 /// quantifiers without alternation.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -35,14 +35,15 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
             bool assemblyOptedIn = HasAttribute(start.Compilation.Assembly, optIn);
             INamedTypeSymbol? pure = start.Compilation.GetTypeByMetadataName("System.Diagnostics.Contracts.PureAttribute");
             INamedTypeSymbol? enumerable = start.Compilation.GetTypeByMetadataName("System.Linq.Enumerable");
+            INamedTypeSymbol? loopContract = start.Compilation.GetTypeByMetadataName("ContractCheck.LoopContract");
             start.RegisterSyntaxNodeAction(
-                c => Analyze(c, symbols, optIn, assemblyOptedIn, pure, enumerable),
+                c => Analyze(c, symbols, optIn, assemblyOptedIn, pure, enumerable, loopContract),
                 SyntaxKind.InvocationExpression);
         });
     }
 
     private static void Analyze(
-        SyntaxNodeAnalysisContext context, KnownSymbols symbols, INamedTypeSymbol optIn, bool assemblyOptedIn, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable)
+        SyntaxNodeAnalysisContext context, KnownSymbols symbols, INamedTypeSymbol optIn, bool assemblyOptedIn, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable, INamedTypeSymbol? loopContract)
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
         string? name = invocation.Expression switch
@@ -51,9 +52,11 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
             SimpleNameSyntax simple => simple.Identifier.ValueText,
             _ => null,
         };
-        if (name is not ("Def" or "DefSetter")
+        bool definition = name is "Def" or "DefSetter";
+        bool loopClause = loopContract is not null && name is "Invariant" or "Variant" or "Until";
+        if (!(definition || loopClause)
             || context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method
-            || !SymbolEqualityComparer.Default.Equals(method.ContainingType, symbols.Dbc)
+            || !SymbolEqualityComparer.Default.Equals(method.ContainingType, definition ? symbols.Dbc : loopContract)
             || !(assemblyOptedIn || OptedIn(context.ContainingSymbol, optIn)))
         {
             return;
@@ -61,6 +64,12 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
 
         var walker = new FragmentWalker(context, symbols, pure, enumerable);
         SeparatedSyntaxList<ArgumentSyntax> arguments = invocation.ArgumentList.Arguments;
+        if (loopClause)
+        {
+            AnalyzeLoopClause(context, invocation, method, walker);
+            return;
+        }
+
         for (int i = 0; i < arguments.Count; i++)
         {
             if (arguments[i].Expression is LambdaExpressionSyntax { ExpressionBody: { } body }
@@ -69,6 +78,32 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
             {
                 walker.Clause(condition);
             }
+        }
+    }
+
+    /// <summary>
+    /// Checks the first argument of <c>LoopContract.Invariant</c>/<c>Until</c> (a formula) or <c>Variant</c> (a term):
+    /// it must be a lambda whose body is one expression.
+    /// </summary>
+    private static void AnalyzeLoopClause(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, IMethodSymbol method, FragmentWalker walker)
+    {
+        if (context.SemanticModel.GetOperation(invocation, context.CancellationToken) is not IInvocationOperation operation
+            || operation.Arguments.FirstOrDefault(a => a.Parameter?.Ordinal == 0) is not { ArgumentKind: ArgumentKind.Explicit } argument)
+        {
+            return;
+        }
+
+        if (FragmentWalker.Body(argument.Value) is not { } body)
+        {
+            walker.ReportNotSingleExpression(argument.Value, method.Name);
+        }
+        else if (method.Name == "Variant")
+        {
+            walker.LoopVariant(body);
+        }
+        else
+        {
+            walker.Clause(body);
         }
     }
 
@@ -94,7 +129,7 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
     {
         for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
         {
-            if (current is INamedTypeSymbol type && HasAttribute(type, optIn))
+            if (current is INamedTypeSymbol or IMethodSymbol && HasAttribute(current, optIn))
             {
                 return true;
             }
@@ -131,6 +166,12 @@ internal enum Quantifier
 internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSymbols symbols, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable)
 {
     public void Clause(IOperation condition) => Formula(condition, Polarity.Positive, null);
+
+    /// <summary>A loop variant: a linear integer term.</summary>
+    public void LoopVariant(IOperation variant) => Term(variant, null);
+
+    public void ReportNotSingleExpression(IOperation clause, string method) =>
+        Report(clause, $"a loop clause must be a single expression; pass LoopContract.{method} a lambda such as () => expression, not a block with statements, a method group or a delegate variable");
 
     private void Formula(IOperation operation, Polarity polarity, Quantifier? enclosing)
     {
@@ -470,7 +511,7 @@ internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSym
         invocation.Arguments.First(a => a.Parameter?.Ordinal == index).Value;
 
     /// <summary>The returned expression of a single-expression lambda, through delegate creations and conversions.</summary>
-    private static IOperation? Body(IOperation operation)
+    public static IOperation? Body(IOperation operation)
     {
         while (true)
         {

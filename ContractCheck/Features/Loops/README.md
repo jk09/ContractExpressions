@@ -6,6 +6,7 @@ Eiffel's loop invariants and loop variants (`from … invariant … until … lo
 - `Dbc.Loop()` – creates a `LoopContract`, recording the enclosing method, file and line for failure messages; `Dbc.Loop(bool check)` for loops whose checks the caller switches on and off – `Dbc.Loop.cs`
 - `LoopContract.Invariant(cond, tag)` / `.Variant(expr, tag)` – the clauses; the compiler fills in their source text (`CallerArgumentExpression`) – `LoopContract.cs`
 - Eiffel form: `.From(init).Until(exit).Body(iteration).Run()`; any C# loop: `.Start()` before it, `.Step()` at the end of each iteration – `LoopContract.cs`
+- At compile time, `[DecidableContracts]` on the method, its type or the assembly makes analyzer rule CCK0009 keep `Invariant`, `Variant` and `Until` decidable (feature Decidability)
 
 ## Invariants
 - Invariants are checked after the initialization and after every iteration, in declaration order; the body never runs when the entry check fails – `LoopContractTests.Invariants_are_checked_on_entry_and_after_every_iteration_in_declaration_order`, `Invariant_false_on_entry_fails_before_the_body`
@@ -24,4 +25,4 @@ Eiffel's loop invariants and loop variants (`from … invariant … until … lo
 |---|---|---|---|
 | – | | | |
 
-Spec: lantern-meadow-q7k2zp · ADRs: 0011
+Specs: lantern-meadow-q7k2zp, ember-trellis-p3w9qd · ADRs: 0011, 0012

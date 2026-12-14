@@ -45,7 +45,7 @@ internal static class Descriptors
 
     public static readonly DiagnosticDescriptor UndecidableClause = Create(
         "CCK0009", "Contract outside the decidable fragment", DiagnosticSeverity.Warning,
-        "In a class or assembly marked [DecidableContracts], every clause condition must stay in a logic SMT solvers decide without help: " +
+        "In a method, type or assembly marked [DecidableContracts], every Dbc.Def clause condition and every Dbc.Loop invariant, variant and Until condition must stay in a logic SMT solvers decide without help: " +
         "quantifier-free linear arithmetic over integers and decimals, equality with uninterpreted pure functions (getters, indexers, [Pure] methods), " +
         "and Contract.ForAll/Exists(lo, hi, i => ...) over integer ranges without quantifier alternation.",
         "{0} is outside the decidable fragment: {1}");
