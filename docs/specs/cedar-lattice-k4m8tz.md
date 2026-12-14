@@ -155,4 +155,4 @@
   - nonlinear `%` and `*` in `Loops`;
   - non-`[Pure]` `Available` in `Inventory`;
   - `Type.IsAssignableFrom` in `Operations`.
-- **ADR.** ADR 0012 was drafted with Status `Proposed` and needs the owner's acceptance.
+- **ADR.** ADR 0012 was drafted with Status `Proposed` and accepted by the owner on 2026-12-14.

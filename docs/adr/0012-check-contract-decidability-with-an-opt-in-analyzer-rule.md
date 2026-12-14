@@ -1,6 +1,6 @@
 # 0012. Check contract decidability with an opt-in analyzer rule
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-14
 - Features: Decidability
 - Spec: cedar-lattice-k4m8tz
