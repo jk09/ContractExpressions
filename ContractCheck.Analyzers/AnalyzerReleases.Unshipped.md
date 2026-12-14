@@ -13,3 +13,4 @@ CCK0005 | ContractCheck | Error | ContractDefinitionAnalyzer: out/ref value misu
 CCK0006 | ContractCheck | Warning | ConditionalContractsAnalyzer: contract attribute compiled away
 CCK0007 | ContractCheck | Error | ConditionalContractsAnalyzer: Contract call that terminates the process
 CCK0008 | ContractCheck | Warning | ContractDefinitionAnalyzer: precondition added to an inherited member
+CCK0009 | ContractCheck | Warning | DecidabilityAnalyzer: clause outside the decidable fragment ([DecidableContracts])
