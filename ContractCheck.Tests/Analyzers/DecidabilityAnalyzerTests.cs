@@ -216,4 +216,105 @@ public sealed class DecidabilityAnalyzerTests
         Assert.Equal(["a * a", "x.Count * x.Count", "a * a", "x.Next()"], diagnostics.OrderBy(d => d.Location.SourceSpan.Start).Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(" is outside")[0]));
         Assert.All(diagnostics, d => Assert.Equal("CCK0009", d.Id));
     }
+    // Dbc.Loop clauses
+
+    /// <summary>The prelude plus a method holding <paramref name="body"/>, with <paramref name="attributes"/> on the class and on the method.</summary>
+    private static string Loop(string body, string classAttribute = "", string methodAttribute = "[DecidableContracts]") => Prelude + Numbers + $$"""
+        {{classAttribute}}
+        public sealed class Algorithms
+        {
+            private static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
+
+            [Pure]
+            private static int Clamp(int a) => a < 0 ? 0 : a;
+
+            private static bool Done() => true;
+
+            {{methodAttribute}}
+            public int Run(int[] a, int n)
+            {
+                int i = 0;
+                long root = 0;
+                {{body}}
+                return i;
+            }
+        }
+        """;
+
+    [Fact]
+    public Task Loop_clauses_without_the_attribute_are_not_checked() => SilentAsync(Loop(
+        "Dbc.Loop().Invariant(() => root * root <= n).Variant(() => n - root * root).Until(() => Gcd(i, n) == 1).Start();",
+        methodAttribute: ""));
+
+    [Fact]
+    public Task Linear_loop_clauses_are_decidable() => SilentAsync(Loop("""
+        Dbc.Loop()
+            .Invariant(() => 0 <= i && i <= a.Length, "in_range")
+            .Invariant(() => Contract.ForAll(0, i, j => a[j] <= Clamp(n)))
+            .Invariant(() => { return i >= 0; })
+            .Variant(() => a.Length - i, "decreasing")
+            .Until(() => i == a.Length || a[i] > 2 * n)
+            .Body(() => i++)
+            .Run();
+        """));
+
+    [Fact]
+    public Task The_attribute_on_the_class_opts_in_loops() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Invariant(() => [|root * root|] <= n).Start();", classAttribute: "[DecidableContracts]", methodAttribute: ""),
+        "nonlinear arithmetic");
+
+    [Fact]
+    public Task Nonlinear_loop_invariants_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Invariant(() => [|root * root|] <= n).Start();"),
+        "root * root is outside the decidable fragment", "nonlinear arithmetic");
+
+    [Fact]
+    public Task Nonlinear_loop_variants_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Variant(() => n - [|root * root|]).Start();"),
+        "nonlinear arithmetic");
+
+    [Fact]
+    public Task Impure_calls_in_Until_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Until(() => [|Gcd(i, n)|] == 1).Body(() => i++).Run();"),
+        "call to Algorithms.Gcd, which is not known to be pure");
+
+    [Fact]
+    public Task Collection_quantifiers_in_loop_invariants_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Invariant(() => [|Contract.ForAll(a, x => x > 0)|]).Start();"),
+        "Contract.ForAll over a collection");
+
+    [Fact]
+    public Task Loop_clauses_with_statements_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Invariant([|() => { int k = i; return k >= 0; }|]).Start();"),
+        "a loop clause must be a single expression");
+
+    [Fact]
+    public Task Delegate_variables_as_loop_clauses_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Func<long> v = () => i; Dbc.Loop().Variant([|v|]).Start();"),
+        "pass LoopContract.Variant a lambda");
+
+    [Fact]
+    public Task Method_groups_as_loop_clauses_are_reported() => ReportsAsync(
+        "CCK0009",
+        Loop("Dbc.Loop().Until([|Done|]).Body(() => i++).Run();"),
+        "pass LoopContract.Until a lambda");
+
+    [Fact]
+    public Task The_attribute_on_a_method_opts_in_its_definitions() => ReportsAsync("CCK0009", Prelude + Numbers + """
+        public sealed class NumbersContracts
+        {
+            [DecidableContracts]
+            public NumbersContracts()
+            {
+                Dbc.Def((INumbers x, int a) => x.Square(a), (INumbers x, int a) => Contract.Ensures(Contract.Result<int>() == [|a * a|]));
+            }
+        }
+        """, "nonlinear arithmetic");
 }

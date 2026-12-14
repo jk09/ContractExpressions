@@ -6,6 +6,7 @@ namespace ContractCheck.Samples.Loops;
 
 public sealed class LoopAlgorithms : ILoopAlgorithms
 {
+    [DecidableContracts] // CCK0009 keeps the loop clauses decidable
     public int Max(int[] a)
     {
         // from i := 1; max := a [1] invariant … until i = a.count loop … variant a.count - i end (0-based here)
@@ -34,6 +35,7 @@ public sealed class LoopAlgorithms : ILoopAlgorithms
         return max;
     }
 
+    [DecidableContracts] // CCK0009 keeps the loop clauses decidable
     public int BinarySearch(int[] sorted, int key)
     {
         int low = 0;
