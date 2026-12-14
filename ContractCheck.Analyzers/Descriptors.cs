@@ -43,6 +43,13 @@ internal static class Descriptors
         "A derived interface that adds preconditions to an inherited member breaks Liskov substitution: code that holds the base interface can't know them. CodeContracts reported this as error CC1033.",
         "Contract.{0} adds a precondition to {1}.{2} through {3}, which code holding a {1} can't know (Liskov substitution); define it in the contract of {1}, or check it as a postcondition or invariant");
 
+    public static readonly DiagnosticDescriptor UndecidableClause = Create(
+        "CCK0009", "Contract outside the decidable fragment", DiagnosticSeverity.Warning,
+        "In a class or assembly marked [DecidableContracts], every clause condition must stay in a logic SMT solvers decide without help: " +
+        "quantifier-free linear arithmetic over integers and decimals, equality with uninterpreted pure functions (getters, indexers, [Pure] methods), " +
+        "and Contract.ForAll/Exists(lo, hi, i => ...) over integer ranges without quantifier alternation.",
+        "{0} is outside the decidable fragment: {1}");
+
     private static DiagnosticDescriptor Create(string id, string title, DiagnosticSeverity severity, string description, string message = "{0}") =>
         new(id, title, message, Category, severity, isEnabledByDefault: true, description, HelpLink);
 }

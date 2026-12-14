@@ -345,9 +345,32 @@ while you type and catches the `CONTRACTS_FULL` pitfalls:
 | CCK0006 | Warning | `[Pure]`, `[ContractOption]`, `[ContractRuntimeIgnored]`, `[ContractClass]` or `[ContractClassFor]` in a file without `#define CONTRACTS_FULL`, where the compiler drops it. Code fix: add the define |
 | CCK0007 | Error | `Contract.Requires`, `Ensures`, `EnsuresOnThrow` or `Invariant` in ordinary code of a file that defines `CONTRACTS_FULL`, and `Requires<TException>` outside a clause anywhere: without the CodeContracts rewriter they terminate the process |
 | CCK0008 | Warning | A precondition (`Requires`, `Assert`, `Assume`) defined through a derived interface for an inherited member: code that holds the base interface can't know it (Liskov substitution; CodeContracts error CC1033) |
+| CCK0009 | Warning | Only in classes or assemblies marked `[DecidableContracts]`: a clause sub-expression outside the decidable fragment (see below) |
 
 The errors are the exceptions `Dbc.Make` would throw, with the same texts, so a contract class that compiles cleanly
 also loads. Change severities in `.editorconfig` as usual, e.g. `dotnet_diagnostic.CCK0008.severity = none`.
+
+### Decidable contracts
+
+Run-time checks accept any boolean expression, but a static verifier can only decide some. Mark a contract class (or
+the assembly) `[DecidableContracts]` and CCK0009 keeps its clauses in the logic SMT solvers decide without help:
+
+- linear arithmetic over integral types and `decimal`: `+`, `-`, `*` by a constant, `/` and `%` by a non-zero constant;
+- comparisons, `!`, `&&`, `||`, `?:`, and `Result`, `OldValue` and `ValueAtReturn`;
+- *pure* reads and calls as uninterpreted functions: fields, getters, indexers, arrays, `[Pure]` methods (or members of
+  `[Pure]` types), operators, and a few BCL queries (`Math.Abs/Min/Max/Sign`, `Equals`, `CompareTo`, `string.IsNullOrEmpty`);
+- `Contract.ForAll/Exists(lo, hi, i => …)` over integer ranges, without alternation (no ∀ inside ∃ or the reverse,
+  negations included).
+
+Every offending sub-expression is reported with its reason, for example nonlinear arithmetic (`a * b`), `float`/`double`,
+bitwise operators, `ForAll`/`Exists` over a collection, LINQ, quantifier alternation, or a call that isn't known to be
+pure. The attribute only drives the analyzer; run-time checking is unchanged.
+
+```csharp
+[ContractClassFor(typeof(IAccount))]
+[DecidableContracts]
+internal sealed class AccountContracts { /* Dbc.Def(...) clauses as usual */ }
+```
 
 ## Dependency injection
 

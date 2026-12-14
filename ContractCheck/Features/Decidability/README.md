@@ -1,0 +1,28 @@
+# Decidability
+
+Opt-in compile-time check that contract clauses stay in a decidable logic, so a solver-backed verifier could always answer for them: quantifier-free linear arithmetic, equality with uninterpreted pure functions, and bounded integer quantifiers without alternation.
+
+## Entry points
+- `[DecidableContracts]` on a contract class, a type containing it, or the assembly – `DecidableContractsAttribute.cs`
+- Analyzer rule CCK0009 (warning) – `ContractCheck.Analyzers/DecidabilityAnalyzer.cs`, descriptor in `Descriptors.cs`
+
+## Invariants
+- Without the attribute nothing is reported, whatever the clauses contain – `DecidabilityAnalyzerTests.Classes_without_the_attribute_are_not_checked`
+- Only the condition of each clause is checked (not messages or selectors); clauses CCK0002 rejects are skipped – `DecidabilityAnalyzerTests.Linear_arithmetic_equality_and_uninterpreted_functions_are_decidable`
+- Each offending sub-expression is reported once, at the smallest node, and the walk doesn't descend into it – `DecidabilityAnalyzerTests.Each_offending_subexpression_is_reported_once`
+- Quantifier kinds are taken after pushing negations inwards; `ForAll`/`Exists` nested under a quantifier of the other kind, or where they have both polarities (`==`, `!=`, `^` on `bool`, a `?:` condition), are reported – `A_universal_inside_an_existential_is_reported`, `Negation_turns_a_nested_existential_into_alternation`, `A_quantifier_under_boolean_equality_is_reported`
+- Calls are uninterpreted functions only when pure: getters, operators, conversions, `[Pure]` methods or types, and a fixed list of BCL queries – `Calls_that_are_not_known_to_be_pure_are_reported`
+- `float`/`double` are reported, never modelled; integral types are mathematical integers and `decimal` is a real (no overflow) – `Floating_point_comparisons_are_reported`
+- Run-time checking ignores the attribute.
+
+## Dependencies
+- Features: none at run time; the analyzer shares `KnownSymbols` and `Descriptors` with the other ContractCheck analyzers
+- External: Roslyn 4.8 (`IOperation` trees)
+- Config: severity through `.editorconfig` (`dotnet_diagnostic.CCK0009.severity`)
+
+## Feature flags
+| Flag | Default | Owner | Remove by |
+|---|---|---|---|
+| – | | | |
+
+Spec: cedar-lattice-k4m8tz · ADRs: 0012

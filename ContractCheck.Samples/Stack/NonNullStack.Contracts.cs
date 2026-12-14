@@ -4,7 +4,9 @@ using System.Diagnostics.Contracts;
 
 namespace ContractCheck.Samples.Stack;
 
+// [DecidableContracts]: the analyzer keeps these clauses in a decidable logic (CCK0009).
 [ContractClassFor(typeof(INonNullStack<>))]
+[DecidableContracts]
 internal sealed class NonNullStackContracts<T>
     where T : class
 {
@@ -25,6 +27,7 @@ internal sealed class NonNullStackContracts<T>
 }
 
 [ContractClassFor(typeof(INonNullStackWithUpdates<>))]
+[DecidableContracts]
 internal sealed class NonNullStackWithUpdatesContracts<T>
     where T : class
 {
