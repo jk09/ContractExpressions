@@ -218,6 +218,29 @@ Dbc.Def(static (IStack s, string item) => s.Push(item),
 Interface invariants are checked by `Dbc.Make` and after every member except property getters and methods marked
 `[Pure]` – never on entry, and not when the member throws.
 
+An implementation can add a class invariant over its own private state, which the interface can't see, with
+`[ContractInvariantMethod]` (as in CodeContracts, but with `Dbc.Invariant` instead of `Contract.Invariant`):
+
+```csharp
+#define CONTRACTS_FULL   // [ContractInvariantMethod] is [Conditional("CONTRACTS_FULL")]
+
+public class NonNullStack<T> : INonNullStack<T> where T : class
+{
+    [ContractInvariantMethod]
+    private void ObjectInvariant()
+    {
+        Dbc.Invariant(0 <= nextFree && nextFree <= Items.Length);
+        Dbc.Invariant(Contract.ForAll(0, nextFree, i => Items[i] != null));
+    }
+}
+```
+
+`Dbc.Make` proxies run the target's invariant methods (base classes first) right after the interface invariants: at
+creation and after every non-pure member, for async members when the task succeeds, at the `Full` checking level only.
+A failure is reported against the proxied call: `Invariant failed: … (in ObjectInvariant, NonNullStack.cs:44, checked
+after INonNullStack.Push)`. An invariant method must be a parameterless, non-generic instance method returning `void`
+(CCK0011). It must not call proxied members of its own object, or it recurses.
+
 ### Loop invariants and variants
 
 Eiffel's `from … invariant … until … loop … variant … end` has no C# keywords; `Dbc.Loop()` provides it inside any
@@ -372,11 +395,12 @@ while you type and catches the `CONTRACTS_FULL` pitfalls:
 | CCK0003 | Error | `Contract.Result<T>()` outside `Ensures`, on a `void` member, of the wrong type, or both the task and its awaited result in one clause |
 | CCK0004 | Error | `Contract.OldValue` outside postconditions, of a literal, of `Result`, or of a lambda variable other than a `ForAll`/`Exists` index |
 | CCK0005 | Error | An `out`/`ref` placeholder read where it has no value or that the selector doesn't pass; `ValueAtReturn` misuse; `EndContractBlock` as a clause |
-| CCK0006 | Warning | `[Pure]`, `[ContractOption]`, `[ContractRuntimeIgnored]`, `[ContractClass]` or `[ContractClassFor]` in a file without `#define CONTRACTS_FULL`, where the compiler drops it. Code fix: add the define |
+| CCK0006 | Warning | `[Pure]`, `[ContractOption]`, `[ContractRuntimeIgnored]`, `[ContractClass]`, `[ContractClassFor]` or `[ContractInvariantMethod]` in a file without `#define CONTRACTS_FULL`, where the compiler drops it. Code fix: add the define |
 | CCK0007 | Error | `Contract.Requires`, `Ensures`, `EnsuresOnThrow` or `Invariant` in ordinary code of a file that defines `CONTRACTS_FULL`, and `Requires<TException>` outside a clause anywhere: without the CodeContracts rewriter they terminate the process |
 | CCK0008 | Warning | A precondition (`Requires`, `Assert`, `Assume`) defined through a derived interface for an inherited member: code that holds the base interface can't know it (Liskov substitution; CodeContracts error CC1033) |
 | CCK0009 | Warning | Only in methods, types or assemblies marked `[DecidableContracts]`: a sub-expression of a `Dbc.Def` clause or a `Dbc.Loop` invariant, variant or `Until` outside the decidable fragment (see below) |
 | CCK0010 | Warning | A contract condition (`Dbc.Def` clause, `Dbc.Loop` clause, inline `Dbc.Requires`/`Ensures`/`Ensuring`/`Assert`/`Assume`/`Invariant`) that calls a member not known to be pure, or assigns: checks can be switched off, so they must not change state. Mark the member `[Pure]` (which also spares it the proxy's invariant checks). Getters, operators, records, LINQ, `string`, `Math`, collection reads and immutable collections are known pure |
+| CCK0011 | Error | A `[ContractInvariantMethod]` that `Dbc.Make` would reject: static, generic, with parameters or not returning `void` |
 
 The errors are the exceptions `Dbc.Make` would throw, with the same texts, so a contract class that compiles cleanly
 also loads. Change severities in `.editorconfig` as usual, e.g. `dotnet_diagnostic.CCK0008.severity = none`.
@@ -440,7 +464,7 @@ each implementation exactly once. Details in the [package README](ContractCheck.
 | `[ContractRuntimeIgnored]`, `[ContractOption]` | See [Switching checks off](#switching-checks-off) |
 | `ValueAtReturn<T>(out T)` | In `Ensures`, on an [`out`/`ref` placeholder](#out-and-ref-parameters) |
 | `EndContractBlock()` | Rejected with an explanation: write `Requires<TException>` |
-| `[ContractInvariantMethod]` | Not needed: invariants are `Dbc.Def(x => Contract.Invariant(…))` |
+| `[ContractInvariantMethod]` | Interface invariants are `Dbc.Def(x => Contract.Invariant(…))`; on an implementation class, invariant methods using `Dbc.Invariant` are run by `Dbc.Make` proxies (see [Invariants](#invariants)) |
 | `[ContractVerification]`, `[ContractPublicPropertyName]`, `[ContractArgumentValidator]`, `[ContractAbbreviator]` | Static-checker and rewriter attributes – no runtime meaning |
 
 ## Property-based testing with FsCheck

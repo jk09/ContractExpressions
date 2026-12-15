@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Purity check for contract conditions (CCK0010) |
 | **Spec ID** | fennel-quarry-z3h8pk |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 22:10 +00:00 |
-| **Last updated** | 2026-12-15 22:09 +00:00 |
+| **Last updated** | 2026-12-15 22:13 +00:00 |
 | **Affected features** | `ContractCheck.Analyzers` (new `PurityAnalyzer`, descriptor CCK0010, purity rules shared with `DecidabilityAnalyzer`); `ContractCheck/Features/Failures`, `ContractCheck/Features/Enforcement` (their query APIs marked `[Pure]`); `ContractCheck.Samples` (members called from clauses marked `[Pure]`) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | Design doc §9.5 *Purity: the rule that makes checking safe*, §5.6 (side effects in `Debug.Assert`); ADR 0012 (decidability uses the same purity notion); spec birch-signal-t6m4wd |

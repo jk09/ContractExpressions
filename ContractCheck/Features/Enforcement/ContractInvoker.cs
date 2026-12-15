@@ -5,14 +5,16 @@ namespace ContractCheck;
 
 /// <summary>
 /// Runs one intercepted call: entry checks → old values → target → (on exception) matching <c>EnsuresOnThrow</c>
-/// → postconditions → member invariants → interface invariants. Async members finish the exit checks when their task completes.
+/// → postconditions → member invariants → interface invariants → the target's <c>[ContractInvariantMethod]</c>s. Async members
+/// finish the exit checks when their task completes.
 /// </summary>
 internal static class ContractInvoker
 {
     public static object? Invoke(Type interfaceType, object target, MethodInfo method, object?[] arguments)
     {
         MemberContracts contracts = MemberContracts.For(interfaceType, method);
-        if (!contracts.HasChecks)
+        bool implementationInvariants = ImplementationInvariants.Apply(interfaceType, method, target.GetType());
+        if (!contracts.HasChecks && !implementationInvariants)
         {
             return method.Invoke(target, BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
         }
@@ -34,7 +36,19 @@ internal static class ContractInvoker
 
         context.Result = result;
         CheckAll(contracts.ExitChecks, context, contracts);
-        return contracts.WrapsReturnedTask ? AsyncContracts.Wrap(result, new AsyncCompletion(contracts, context)) : result;
+        if (!implementationInvariants)
+        {
+            return contracts.WrapsReturnedTask ? AsyncContracts.Wrap(result, new AsyncCompletion(contracts, context)) : result;
+        }
+
+        // The target's [ContractInvariantMethod]s run after the interface invariants: now, or when an async member's task succeeds.
+        if (!Awaitables.IsAwaitable(method.ReturnType, out _))
+        {
+            ImplementationInvariants.Check(target, interfaceType, method);
+            return result;
+        }
+
+        return AsyncContracts.Wrap(result, new AsyncCompletion(contracts, context, () => ImplementationInvariants.Check(target, interfaceType, method)));
     }
 
     /// <summary>Checks the interface invariants of a new proxy; failures report <see cref="ContractViolationException.CreationMethodName"/>.</summary>

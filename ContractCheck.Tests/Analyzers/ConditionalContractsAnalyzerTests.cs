@@ -128,6 +128,22 @@ public sealed class ConditionalContractsAnalyzerTests
     }
 
     [Fact]
+    public Task CCK0006_reports_ContractInvariantMethod_without_CONTRACTS_FULL() => ReportsAsync(
+        "CCK0006",
+        """
+        using System.Diagnostics.Contracts;
+
+        public sealed class Stack
+        {
+            [[|ContractInvariantMethod|]]
+            private void ObjectInvariant()
+            {
+            }
+        }
+        """,
+        "ContractInvariantMethod");
+
+    [Fact]
     public async Task CCK0006_ignores_attributes_ContractCheck_does_not_read()
     {
         await SilentAsync("""
@@ -137,11 +153,6 @@ public sealed class ConditionalContractsAnalyzerTests
 
             public static class Legacy
             {
-                [ContractInvariantMethod]
-                private static void ObjectInvariant()
-                {
-                }
-
                 [ContractVerification(false)]
                 public static void Unverified()
                 {

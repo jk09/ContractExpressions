@@ -17,7 +17,7 @@ namespace ContractCheck.Analyzers;
 public sealed class ConditionalContractsAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The attributes ContractCheck reads, all <c>[Conditional("CONTRACTS_FULL")]</c> (<c>ContractClass</c> also on <c>DEBUG</c>).</summary>
-    private static readonly string[] AttributeNames = ["Pure", "ContractOption", "ContractRuntimeIgnored", "ContractClass", "ContractClassFor"];
+    private static readonly string[] AttributeNames = ["Pure", "ContractOption", "ContractRuntimeIgnored", "ContractClass", "ContractClassFor", "ContractInvariantMethod"];
 
     /// <summary>The <c>Contract</c> methods that call <c>Environment.FailFast</c> unless the CodeContracts rewriter replaced them.</summary>
     private static readonly string[] RewriterMethods = ["Requires", "Ensures", "EnsuresOnThrow", "Invariant"];

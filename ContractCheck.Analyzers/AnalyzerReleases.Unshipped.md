@@ -15,3 +15,4 @@ CCK0007 | ContractCheck | Error | ConditionalContractsAnalyzer: Contract call th
 CCK0008 | ContractCheck | Warning | ContractDefinitionAnalyzer: precondition added to an inherited member
 CCK0009 | ContractCheck | Warning | DecidabilityAnalyzer: clause outside the decidable fragment ([DecidableContracts])
 CCK0010 | ContractCheck | Warning | PurityAnalyzer: contract condition calls a member not known to be pure, or assigns
+CCK0011 | ContractCheck | Error | InvariantMethodAnalyzer: [ContractInvariantMethod] that is static, generic, has parameters or does not return void

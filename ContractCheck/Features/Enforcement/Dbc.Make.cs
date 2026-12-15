@@ -37,7 +37,9 @@ public static partial class Dbc
         }
 
         ContractClassLoader.EnsureLoaded(interfaceType);
+        ImplementationInvariants.Validate(target.GetType());
         ContractInvoker.CheckCreation(interfaceType, target);
+        ImplementationInvariants.CheckCreation(interfaceType, target);
 
         T proxy = DispatchProxy.Create<T, ContractAwareProxy<T>>();
         ((ContractAwareProxy<T>)(object)proxy).Initialize(target);

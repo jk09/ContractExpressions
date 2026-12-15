@@ -48,7 +48,9 @@ public sealed class RuntimeAgreementTests
 
         // Errors only where a test expects Dbc.Def to throw; warnings only for preconditions on inherited members (CCK0008)
         // and impure conditions (CCK0010), which some tests use on purpose to count evaluations.
-        foreach (Diagnostic diagnostic in diagnostics)
+        // CCK0011 (invalid [ContractInvariantMethod]) is a Dbc.Make rule, not a Dbc.Def one: its agreement with the run time is
+        // the identical reason texts in ImplementationInvariantTests and InvariantMethodAnalyzerTests.
+        foreach (Diagnostic diagnostic in diagnostics.Where(static d => d.Id != "CCK0011"))
         {
             MethodDeclarationSyntax? method = diagnostic.Location.SourceTree!.GetRoot(TestContext.Current.CancellationToken)
                 .FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<MethodDeclarationSyntax>();
