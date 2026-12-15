@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | `[ContractInvariantMethod]` on implementation classes, checked by `Dbc.Make` proxies |
 | **Spec ID** | lichen-orbit-w8d3jf |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 22:40 +00:00 |
-| **Last updated** | 2026-12-15 22:17 +00:00 |
+| **Last updated** | 2026-12-15 22:22 +00:00 |
 | **Affected features** | `ContractCheck/Features/Enforcement` (finds and runs invariant methods); `ContractCheck/Features/Inline` (failures inside them carry the proxy context); `ContractCheck.Analyzers` (CCK0011 for invalid invariant methods; CCK0006 now also covers `[ContractInvariantMethod]`); `ContractCheck.Samples` (`NonNullStack` gets an invariant method) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | Design doc §5.1 (Code Contracts' `[ContractInvariantMethod]`), §3.5 *Class invariants*, §5.4 (`CheckInvariant()` pattern), §4.8 *Invariants and inheritance*; specs birch-signal-t6m4wd (inline `Dbc.Invariant`), fennel-quarry-z3h8pk |
