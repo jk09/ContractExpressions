@@ -21,7 +21,7 @@ Turns the `Dbc.Def` / `Dbc.DefSetter` lambdas of a contract class into validated
 - Every `params` overload has fixed-count overloads for 1–8 clauses – `CallerArgumentTextTests.Every_params_overload_has_fixed_count_overloads_for_1_to_8_clauses`
 
 ## Dependencies
-- Features: none (Enforcement reads the registry)
+- Features: none (Enforcement reads the registry; Inline reuses `ClauseKind`, `CompiledClause.FailureKindOf` and `SourceText`)
 - External: BCL only (`System.Linq.Expressions`, `System.Diagnostics.Contracts`)
 - Config: none
 

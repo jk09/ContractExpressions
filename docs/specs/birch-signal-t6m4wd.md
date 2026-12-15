@@ -12,7 +12,7 @@
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 22:00 +00:00 |
 | **Last updated** | 2026-12-15 21:56 +00:00 |
-| **Affected features** | `ContractCheck/Features/Inline` (new); `ContractCheck/Features/Failures` (reports inline failures, no API change); `ContractCheck/Features/Enforcement` (checking level, no API change); `ContractCheck.Analyzers` (CCK0007 points to the new API) |
+| **Affected features** | `ContractCheck/Features/Inline` (new); `ContractCheck/Features/Definitions` (`CompiledClause.FailureKindOf` extracted for reuse); `ContractCheck/Features/Failures` (reports inline failures, no API change); `ContractCheck/Features/Enforcement` (checking level, no API change); `ContractCheck.Analyzers` (CCK0007 points to the new API) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | Design doc "Design by Contract: Program Verification in Eiffel, C# and F#": §5.2 *Preconditions: guard clauses and throw helpers*, §5.5 *Nullable reference types*, §5.6 *Assertions*, §5.9 *A small contract library for C#*; spec quill-harbor-r4t8mz |
 
