@@ -5,7 +5,7 @@ using System.Reflection;
 namespace ContractCheck;
 
 /// <summary>What to check when the task returned by an async member finishes.</summary>
-internal sealed class AsyncCompletion(MemberContracts contracts, InvocationContext context)
+internal sealed class AsyncCompletion(MemberContracts contracts, InvocationContext context, Action? afterSuccess = null)
 {
     /// <summary>The member's declared return type: <see cref="Task"/>, <see cref="Task{TResult}"/>, <see cref="ValueTask"/> or <see cref="ValueTask{TResult}"/>.</summary>
     public Type ReturnType => contracts.Member.ReturnType;
@@ -14,6 +14,7 @@ internal sealed class AsyncCompletion(MemberContracts contracts, InvocationConte
     {
         context.Result = result;
         ContractInvoker.CheckAll(contracts.CompletionChecks, context, contracts);
+        afterSuccess?.Invoke();
     }
 
     public void Failed(Exception exception) => ContractInvoker.CheckOnThrow(contracts, context, exception);

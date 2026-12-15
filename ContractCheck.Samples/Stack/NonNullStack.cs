@@ -1,3 +1,7 @@
+#define CONTRACTS_FULL
+
+using System.Diagnostics.Contracts;
+
 namespace ContractCheck.Samples.Stack;
 
 public class NonNullStack<T>(int capacity) : INonNullStack<T>
@@ -28,6 +32,17 @@ public class NonNullStack<T>(int capacity) : INonNullStack<T>
         T value = Items[--nextFree];
         Items[nextFree] = null!;
         return value;
+    }
+
+    /// <summary>
+    /// The class invariant over the implementation's own state, which the interface contract can't see. Dbc.Make proxies
+    /// run it at creation and after every Push, Pop and UpdateAt.
+    /// </summary>
+    [ContractInvariantMethod]
+    private void ObjectInvariant()
+    {
+        Dbc.Invariant(0 <= nextFree && nextFree <= Items.Length);
+        Dbc.Invariant(Contract.ForAll(0, nextFree, i => Items[i] != null), "every stored item is non-null");
     }
 }
 

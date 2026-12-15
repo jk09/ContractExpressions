@@ -30,7 +30,7 @@ internal static class Descriptors
 
     public static readonly DiagnosticDescriptor AttributeCompiledAway = Create(
         "CCK0006", "Contract attribute compiled away", DiagnosticSeverity.Warning,
-        "[Pure], [ContractOption], [ContractRuntimeIgnored], [ContractClass] and [ContractClassFor] are [Conditional(\"CONTRACTS_FULL\")] ([ContractClass] also on DEBUG): in a file that doesn't define CONTRACTS_FULL the compiler removes them, so ContractCheck never sees them.",
+        "[Pure], [ContractOption], [ContractRuntimeIgnored], [ContractClass], [ContractClassFor] and [ContractInvariantMethod] are [Conditional(\"CONTRACTS_FULL\")] ([ContractClass] also on DEBUG): in a file that doesn't define CONTRACTS_FULL the compiler removes them, so ContractCheck never sees them.",
         "[{0}] is removed by the compiler because CONTRACTS_FULL isn't defined in this file{1}; add #define CONTRACTS_FULL as its first line");
 
     public static readonly DiagnosticDescriptor ContractCallTerminatesProcess = Create(
@@ -56,6 +56,11 @@ internal static class Descriptors
         "so a side effect would make checked and unchecked builds behave differently. Calls are pure when the member or its type is [Pure], " +
         "or it is a getter, operator, compiler-generated or readonly struct member, delegate Invoke, or a known side-effect-free BCL member (LINQ, string, Math, collection reads, immutable collections).",
         "{0}");
+
+    public static readonly DiagnosticDescriptor InvalidInvariantMethod = Create(
+        "CCK0011", "Invalid contract invariant method", DiagnosticSeverity.Error,
+        "Dbc.Make runs the [ContractInvariantMethod] methods of a proxy's target after every non-pure member; like CodeContracts, it requires them to be parameterless, non-generic instance methods returning void, and rejects the target otherwise.",
+        "Invalid contract invariant method {0}.{1}: {2}");
 
     private static DiagnosticDescriptor Create(string id, string title, DiagnosticSeverity severity, string description, string message = "{0}") =>
         new(id, title, message, Category, severity, isEnabledByDefault: true, description, HelpLink);

@@ -24,15 +24,18 @@ internal static class InlineContracts
 
         string condition = SourceText.Normalize(conditionText) ?? "(condition)";
         string site = file.Length == 0 ? member : $"{member}, {Path.GetFileName(file)}:{line}";
+
+        // Inside a [ContractInvariantMethod] run by a proxy, report against the proxied call.
+        InvariantScope? scope = InvariantScope.Current;
         FailureReporter.Report(new ContractFailure(
             CompiledClause.FailureKindOf(kind),
             condition,
             userMessage,
             $"Dbc.{method}({condition})",
-            InterfaceType: null,
-            Member: null,
+            InterfaceType: scope?.InterfaceType,
+            Member: scope?.Member,
             TypedException: exceptionType,
-            MethodName: member,
-            Location: $"in {site}"));
+            MethodName: scope is null ? member : scope.Member?.Name ?? ContractViolationException.CreationMethodName,
+            Location: scope is null ? $"in {site}" : $"in {site}, {scope.Trigger}"));
     }
 }

@@ -12,10 +12,11 @@ Contracts inside method bodies (`Dbc.Requires`, `Dbc.Ensures`, `Dbc.Ensuring`, `
 - `condition` is `[DoesNotReturnIf(false)]`: after `Dbc.Requires(s is not null)` nullable analysis treats `s` as non-null – `InlineConditionalTests.Requires_makes_the_checked_variable_non_null_for_flow_analysis`
 - Failures go through `FailureReporter` (`Contract.ContractFailed`, then `ContractViolationException`, or `TException` for `Requires<TException>`), with `Method` = the enclosing member and no interface – `InlineContractTests`, `InlineContractEventTests`
 - Each `Dbc.CheckingLevel` checks the same kinds as for proxy clauses; `Ensuring` doesn't call its postcondition when postconditions are off – `InlineCheckingLevelTests`
+- Inside a `[ContractInvariantMethod]` run by a proxy, failures carry the proxied interface and member and end `checked after I.M` / `checked by Dbc.Make` (`InvariantScope`, Enforcement) – `ImplementationInvariantTests.A_broken_implementation_invariant_reports_the_proxied_call`
 - Without `CONTRACTS_FULL` only preconditions remain – `InlineConditionalTests.Only_preconditions_remain_in_a_file_without_CONTRACTS_FULL`
 
 ## Dependencies
-- Features: Failures (`FailureReporter`, `TypedExceptionFactory`), Enforcement (`CheckingLevels`), Definitions (`ClauseKind`, `SourceText`)
+- Features: Failures (`FailureReporter`, `TypedExceptionFactory`), Enforcement (`CheckingLevels`, `InvariantScope`), Definitions (`ClauseKind`, `SourceText`)
 - External: none
 - Config: `ContractCheck.CheckingLevel` (through Enforcement)
 
@@ -24,4 +25,4 @@ Contracts inside method bodies (`Dbc.Requires`, `Dbc.Ensures`, `Dbc.Ensuring`, `
 |---|---|---|---|
 | – | | | |
 
-Spec: birch-signal-t6m4wd · ADRs: 0014
+Spec: birch-signal-t6m4wd, lichen-orbit-w8d3jf · ADRs: 0014, 0016
