@@ -35,8 +35,8 @@ internal static class Descriptors
 
     public static readonly DiagnosticDescriptor ContractCallTerminatesProcess = Create(
         "CCK0007", "Contract call terminates the process", DiagnosticSeverity.Error,
-        "Contract.Requires, Ensures, EnsuresOnThrow and Invariant need the retired CodeContracts rewriter: called outside an expression-tree clause they call Environment.FailFast. The compiler removes them where CONTRACTS_FULL isn't defined, except Requires<TException>, which is not conditional.",
-        "Contract.{0} outside a Dbc.Def clause terminates the process, because {1} and the call needs the retired CodeContracts rewriter; define the check in a contract class or use an if/throw guard");
+        "Contract.Requires, Ensures, EnsuresOnThrow and Invariant need the retired CodeContracts rewriter: called outside an expression-tree clause they call Environment.FailFast. The compiler removes them where CONTRACTS_FULL isn't defined, except Requires<TException>, which is not conditional. Dbc.Requires, Dbc.Ensures, Dbc.Assert, Dbc.Assume and Dbc.Invariant are the inline replacements.",
+        "Contract.{0} outside a Dbc.Def clause terminates the process, because {1} and the call needs the retired CodeContracts rewriter; define the check in a contract class or use the inline Dbc.Requires/Ensures/Assert/Assume/Invariant");
 
     public static readonly DiagnosticDescriptor InheritedPrecondition = Create(
         "CCK0008", "Precondition added to an inherited member", DiagnosticSeverity.Warning,

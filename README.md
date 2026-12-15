@@ -257,6 +257,32 @@ decrease with every iteration. A failure is reported like the other clauses (`Co
 `Method` = the enclosing method). Loop clauses are checked at the `Full` checking level only, like `Assert`;
 `Dbc.Loop(check: flag)` switches one loop's checks on and off with the caller's own setting.
 
+### Contracts inside method bodies
+
+For code that `Dbc.Make` doesn't proxy (concrete classes, private helpers, structs), write the checks inline. They are
+reported like the other clauses and follow the checking level:
+
+```csharp
+public decimal Withdraw(decimal amount)
+{
+    Dbc.Requires(amount > 0, "must be positive");               // never compiled out
+    Dbc.Requires<ArgumentOutOfRangeException>(amount <= Balance);
+    decimal old = Balance;
+    Balance -= amount;
+    Dbc.Ensures(Balance == old - amount);                       // [Conditional("CONTRACTS_FULL")]
+    Dbc.Invariant(Balance >= 0);                                // [Conditional("CONTRACTS_FULL")]
+    return Balance;
+}
+
+public int Max(IReadOnlyList<int> xs) => Dbc.Ensuring(xs.Max(), r => xs.All(x => x <= r));
+```
+
+A failure reads `Precondition failed: amount > 0  must be positive (in Withdraw, Account.cs:3)`. The condition parameter
+carries `[DoesNotReturnIf(false)]`, so `Dbc.Requires(s is not null)` makes `s` non-null for nullable analysis.
+`Dbc.Ensures`, `Assert`, `Assume` and `Invariant` disappear, arguments included, from files that don't define
+`CONTRACTS_FULL`; preconditions and `Ensuring` always stay (ADR 0014). Use these instead of `Contract.Requires` in method
+bodies, which terminates the process without the CodeContracts rewriter (CCK0007).
+
 ### Async members
 
 For members returning `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`, preconditions run before the call;

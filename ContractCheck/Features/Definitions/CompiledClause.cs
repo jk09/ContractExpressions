@@ -46,7 +46,14 @@ internal sealed class CompiledClause
     /// <summary>The clause references a <c>[ContractRuntimeIgnored]</c> member or type and is never evaluated.</summary>
     public bool RuntimeIgnored { get; init; }
 
-    public ContractFailureKind FailureKind => Kind switch
+    public ContractFailureKind FailureKind => FailureKindOf(Kind);
+
+    public bool IsEntryCheck => Kind is ClauseKind.Requires or ClauseKind.RequiresOfException or ClauseKind.Assert or ClauseKind.Assume;
+
+    public bool HasOldValues => !OldValueCaptures.IsDefaultOrEmpty;
+
+    /// <summary>The failure kind a clause of <paramref name="kind"/> reports.</summary>
+    public static ContractFailureKind FailureKindOf(ClauseKind kind) => kind switch
     {
         ClauseKind.Requires or ClauseKind.RequiresOfException => ContractFailureKind.Precondition,
         ClauseKind.Assert => ContractFailureKind.Assert,
@@ -55,8 +62,4 @@ internal sealed class CompiledClause
         ClauseKind.EnsuresOnThrow => ContractFailureKind.PostconditionOnException,
         _ => ContractFailureKind.Invariant,
     };
-
-    public bool IsEntryCheck => Kind is ClauseKind.Requires or ClauseKind.RequiresOfException or ClauseKind.Assert or ClauseKind.Assume;
-
-    public bool HasOldValues => !OldValueCaptures.IsDefaultOrEmpty;
 }
