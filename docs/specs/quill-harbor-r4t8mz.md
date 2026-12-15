@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Clause source text (`[CallerArgumentExpression]` on `Dbc.Def`/`Dbc.DefSetter`, `Dbc.Clauses<T>()`) |
 | **Spec ID** | quill-harbor-r4t8mz |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 21:05 +00:00 |
-| **Last updated** | 2026-12-15 21:41 +00:00 |
+| **Last updated** | 2026-12-15 21:50 +00:00 |
 | **Affected features** | `ContractCheck/Features/Definitions` (new overloads, source-text splitting, `Dbc.Clauses<T>()`, `ContractClauseInfo`); `ContractCheck/Features/Failures` (messages quote source text; no API change); `ContractCheck.Analyzers` (must still recognise the new overloads); `ContractCheck.CodeFixes` (generated calls must still bind) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | ADR 0011 (loop contracts already use `CallerArgumentExpression`) |
