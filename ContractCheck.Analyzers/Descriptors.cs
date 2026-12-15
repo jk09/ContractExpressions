@@ -50,6 +50,13 @@ internal static class Descriptors
         "and Contract.ForAll/Exists(lo, hi, i => ...) over integer ranges without quantifier alternation.",
         "{0} is outside the decidable fragment: {1}");
 
+    public static readonly DiagnosticDescriptor ImpureCondition = Create(
+        "CCK0010", "Contract condition is not pure", DiagnosticSeverity.Warning,
+        "Contract conditions must not change state: checking levels, [Conditional(\"CONTRACTS_FULL\")] inline checks and Dbc.Loop(false) switch them off, " +
+        "so a side effect would make checked and unchecked builds behave differently. Calls are pure when the member or its type is [Pure], " +
+        "or it is a getter, operator, compiler-generated or readonly struct member, delegate Invoke, or a known side-effect-free BCL member (LINQ, string, Math, collection reads, immutable collections).",
+        "{0}");
+
     private static DiagnosticDescriptor Create(string id, string title, DiagnosticSeverity severity, string description, string message = "{0}") =>
         new(id, title, message, Category, severity, isEnabledByDefault: true, description, HelpLink);
 }

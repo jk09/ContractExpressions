@@ -12,7 +12,7 @@ Opt-in compile-time check that contract clauses stay in a decidable logic, so a 
 - Only the condition of each clause is checked (not messages or selectors); clauses CCK0002 rejects are skipped – `DecidabilityAnalyzerTests.Linear_arithmetic_equality_and_uninterpreted_functions_are_decidable`
 - Each offending sub-expression is reported once, at the smallest node, and the walk doesn't descend into it – `DecidabilityAnalyzerTests.Each_offending_subexpression_is_reported_once`
 - Quantifier kinds are taken after pushing negations inwards; `ForAll`/`Exists` nested under a quantifier of the other kind, or where they have both polarities (`==`, `!=`, `^` on `bool`, a `?:` condition), are reported – `A_universal_inside_an_existential_is_reported`, `Negation_turns_a_nested_existential_into_alternation`, `A_quantifier_under_boolean_equality_is_reported`
-- Calls are uninterpreted functions only when pure: getters, operators, conversions, `[Pure]` methods or types, and a fixed list of BCL queries – `Calls_that_are_not_known_to_be_pure_are_reported`
+- Calls are uninterpreted functions only when pure: getters, operators, conversions, `[Pure]` methods or types, and the BCL queries in `PurityRules` (shared with CCK0010) – `Calls_that_are_not_known_to_be_pure_are_reported`
 - `float`/`double` are reported, never modelled; integral types are mathematical integers and `decimal` is a real (no overflow) – `Floating_point_comparisons_are_reported`
 - Run-time checking ignores the attribute.
 
@@ -26,4 +26,4 @@ Opt-in compile-time check that contract clauses stay in a decidable logic, so a 
 |---|---|---|---|
 | – | | | |
 
-Specs: cedar-lattice-k4m8tz, ember-trellis-p3w9qd · ADRs: 0012
+Specs: cedar-lattice-k4m8tz, ember-trellis-p3w9qd, fennel-quarry-z3h8pk · ADRs: 0012, 0015

@@ -99,5 +99,6 @@ public sealed class LoopAlgorithms : ILoopAlgorithms
     }
 
     // The specification function of the loop invariant (Eiffel: gcd (x, y) = gcd (a, b)): recursive Euclid.
+    [Pure] // a specification function, called from loop invariants (CCK0010)
     private static int SpecGcd(int x, int y) => y == 0 ? x : SpecGcd(y, x % y);
 }

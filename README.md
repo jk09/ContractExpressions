@@ -376,6 +376,7 @@ while you type and catches the `CONTRACTS_FULL` pitfalls:
 | CCK0007 | Error | `Contract.Requires`, `Ensures`, `EnsuresOnThrow` or `Invariant` in ordinary code of a file that defines `CONTRACTS_FULL`, and `Requires<TException>` outside a clause anywhere: without the CodeContracts rewriter they terminate the process |
 | CCK0008 | Warning | A precondition (`Requires`, `Assert`, `Assume`) defined through a derived interface for an inherited member: code that holds the base interface can't know it (Liskov substitution; CodeContracts error CC1033) |
 | CCK0009 | Warning | Only in methods, types or assemblies marked `[DecidableContracts]`: a sub-expression of a `Dbc.Def` clause or a `Dbc.Loop` invariant, variant or `Until` outside the decidable fragment (see below) |
+| CCK0010 | Warning | A contract condition (`Dbc.Def` clause, `Dbc.Loop` clause, inline `Dbc.Requires`/`Ensures`/`Ensuring`/`Assert`/`Assume`/`Invariant`) that calls a member not known to be pure, or assigns: checks can be switched off, so they must not change state. Mark the member `[Pure]` (which also spares it the proxy's invariant checks). Getters, operators, records, LINQ, `string`, `Math`, collection reads and immutable collections are known pure |
 
 The errors are the exceptions `Dbc.Make` would throw, with the same texts, so a contract class that compiles cleanly
 also loads. Change severities in `.editorconfig` as usual, e.g. `dotnet_diagnostic.CCK0008.severity = none`.
@@ -389,7 +390,7 @@ invariants, variants and `Until` conditions in the logic SMT solvers decide with
 - linear arithmetic over integral types and `decimal`: `+`, `-`, `*` by a constant, `/` and `%` by a non-zero constant;
 - comparisons, `!`, `&&`, `||`, `?:`, and `Result`, `OldValue` and `ValueAtReturn`;
 - *pure* reads and calls as uninterpreted functions: fields, getters, indexers, arrays, `[Pure]` methods (or members of
-  `[Pure]` types), operators, and a few BCL queries (`Math.Abs/Min/Max/Sign`, `Equals`, `CompareTo`, `string.IsNullOrEmpty`);
+  `[Pure]` types), operators, and the BCL queries CCK0010 knows as pure (`string`, `Math`, collection reads, …);
 - `Contract.ForAll/Exists(lo, hi, i => …)` over integer ranges, without alternation (no ∀ inside ∃ or the reverse,
   negations included).
 

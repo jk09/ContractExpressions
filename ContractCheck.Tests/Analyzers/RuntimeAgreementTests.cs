@@ -46,14 +46,15 @@ public sealed class RuntimeAgreementTests
         ImmutableArray<Diagnostic> diagnostics = await compilation.WithAnalyzers(AllAnalyzers).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
         List<string> problems = [];
 
-        // Errors only where a test expects Dbc.Def to throw; warnings only for preconditions on inherited members (CCK0008).
+        // Errors only where a test expects Dbc.Def to throw; warnings only for preconditions on inherited members (CCK0008)
+        // and impure conditions (CCK0010), which some tests use on purpose to count evaluations.
         foreach (Diagnostic diagnostic in diagnostics)
         {
             MethodDeclarationSyntax? method = diagnostic.Location.SourceTree!.GetRoot(TestContext.Current.CancellationToken)
                 .FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<MethodDeclarationSyntax>();
             bool expected = diagnostic.Severity == DiagnosticSeverity.Error
                 ? method is not null && method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(ExpectsDefinitionError)
-                : diagnostic.Id == "CCK0008";
+                : diagnostic.Id is "CCK0008" or "CCK0010";
             if (!expected)
             {
                 problems.Add($"unexpected {Describe(diagnostic, root)}");
