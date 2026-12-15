@@ -31,6 +31,9 @@ internal sealed class CompiledClause
     /// <summary>The C# text of the whole clause, for example <c>Contract.Requires(value &gt; 0)</c>.</summary>
     public required string ContractText { get; init; }
 
+    /// <summary>The texts come from the source as written (<c>[CallerArgumentExpression]</c>), not from <see cref="ExpressionPrinter"/>.</summary>
+    public bool IsSourceText { get; init; }
+
     /// <summary><c>TException</c> of <c>Requires&lt;TException&gt;</c> or <c>EnsuresOnThrow&lt;TException&gt;</c>.</summary>
     public Type? ExceptionType { get; init; }
 

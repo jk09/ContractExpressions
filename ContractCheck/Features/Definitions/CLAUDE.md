@@ -1,4 +1,5 @@
-- `Dbc.Def.cs` and `Dbc.DefSetter.cs` are uniform overload lists that differ only in arity (0–15 is the maximum `Action`/`Func` arity allows). Change all overloads together; `DefOverloadArityTests` calls every one.
+- `Dbc.Def.cs` and `Dbc.DefSetter.cs` are uniform overload lists that differ only in arity (0–15 is the maximum `Action`/`Func` arity allows). Change all overloads together; `DefOverloadArityTests` calls every one. Then run `dotnet run tools/GenerateDefTextOverloads.cs` to regenerate the 1–8 clause overloads (`*.Texts.g.cs`, never edit them by hand).
+- Don't add a 0-clause `[CallerArgumentExpression]` overload: it makes `Dbc.Def(sel, [c1, c2])` ambiguous (ADR 0013).
 - Files with `Contract.*` inside lambdas need `#define CONTRACTS_FULL`; without it the compiler drops the calls (CS0765 in expression trees). The contract attributes are conditional too (`[ContractClass]`: `CONTRACTS_FULL` or `DEBUG`), so test the samples in Release as well.
 - New validation rules throw through `DefinitionErrors.Create` so the message names the interface and the offending clause.
 - Mirror every new or changed rule in `ContractCheck.Analyzers/ContractDefinitionAnalyzer.cs` with the same message text; `RuntimeAgreementTests` fails when the analyzer misses a rejected definition or reports an accepted one.

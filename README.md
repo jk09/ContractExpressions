@@ -130,7 +130,7 @@ does so even without the symbol (CCK0007).
 IAccount account = Dbc.Make<IAccount>(new Account(100));   // runs AccountContracts once, checks the invariant
 
 account.Deposit(50);
-account.Withdraw(-5);       // Precondition failed: amount > 0m (in IAccount.Withdraw)
+account.Withdraw(-5);       // Precondition failed: amount > 0 (in IAccount.Withdraw)
 Dbc.Make<IAccount>(new Account(-1));
                             // Invariant failed: a.Balance >= 0m (in IAccount, checked by Dbc.Make)
 Dbc.Make<IAccount>(new BrokenAccount()).Withdraw(10);       // withdraws twice the amount
@@ -301,7 +301,11 @@ class); contracts never leak to sibling interfaces. A generic interface may have
   `UserMessage`, `ContractText`, `InterfaceType` and `Member`. `ex.GetContractFailureKind()` and
   `ex.IsEntryCheckFailure()` also recognise `Requires<TException>` exceptions.
 - **Messages** follow the .NET format plus the member: `Precondition failed: amount <= a.Balance  insufficient funds
-  (in IAccount.Withdraw)`. Conditions are printed from the expression tree, so they read like the source.
+  (in IAccount.Withdraw)`. Conditions are quoted as written: the compiler captures each clause's text
+  (`[CallerArgumentExpression]`) for `Dbc.Def`/`DefSetter` calls with 1–8 clauses; comments are dropped and whitespace
+  collapsed. Other calls print the condition from the expression tree, which reads close to the source.
+- **Listing contracts.** `Dbc.Clauses<IAccount>()` returns every clause that applies to an interface (`ContractClauseInfo`:
+  interface, member, kind, exception type, `ContractText`, `ConditionText`), for docs or test generators.
 - **The target** is called with its exceptions and stack traces intact; members without contracts are forwarded.
 
 ## Checking levels
