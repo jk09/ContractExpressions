@@ -22,8 +22,11 @@ internal static class ClauseCompiler
     public static MethodCallExpression? AsContractCall(Expression body) =>
         body is MethodCallExpression call && call.Method.DeclaringType == typeof(Contract) ? call : null;
 
-    /// <summary>Compiles a clause attached to <paramref name="member"/>, or an interface invariant when <paramref name="member"/> is null.</summary>
-    public static CompiledClause Compile(LambdaExpression clause, Type interfaceType, MemberSignature? member)
+    /// <summary>
+    /// Compiles a clause attached to <paramref name="member"/>, or an interface invariant when <paramref name="member"/> is null.
+    /// <paramref name="sourceText"/> is the clause as written, if the compiler captured it; failure messages quote it.
+    /// </summary>
+    public static CompiledClause Compile(LambdaExpression clause, Type interfaceType, MemberSignature? member, string? sourceText = null)
     {
         MethodCallExpression call = AsContractCall(clause.Body)
             ?? throw DefinitionErrors.Create(interfaceType, clause, "a contract clause must be a single call to System.Diagnostics.Contracts.Contract, e.g. Contract.Requires(...)");
@@ -77,13 +80,15 @@ internal static class ClauseCompiler
         bool deferred = member is { IsAwaitable: true }
             && (kind == ClauseKind.Invariant || (kind == ClauseKind.Ensures && !rewriter.UsesTaskResult));
 
+        SourceText.Clause? source = SourceText.SplitClause(sourceText, call.Method.Name);
         return new CompiledClause
         {
             Kind = kind,
             Predicate = predicate,
             Message = message,
-            ConditionText = ExpressionPrinter.Print(call.Arguments[0]),
-            ContractText = ExpressionPrinter.Print(call),
+            ConditionText = source?.ConditionText ?? ExpressionPrinter.Print(call.Arguments[0]),
+            ContractText = source?.ContractText ?? ExpressionPrinter.Print(call),
+            IsSourceText = source is not null,
             ExceptionType = exceptionType,
             OldValueCaptures = rewriter.Captures.ToImmutableArray(),
             Deferred = deferred,

@@ -86,7 +86,7 @@ public class OldValueTests
     {
         NullReferenceException exception = Assert.Throws<NullReferenceException>(() => Dbc.Make<ICounter>(new Counter()).MeasureUnguarded(null));
 
-        Assert.Equal("Contract.Ensures(x.Count >= Contract.OldValue(xs.Length) - xs.Length)", exception.Data["ContractCheck.Clause"]);
+        Assert.Equal("Contract.Ensures(x.Count >= Contract.OldValue(xs!.Length) - xs.Length)", exception.Data["ContractCheck.Clause"]);
     }
 
     [Fact]

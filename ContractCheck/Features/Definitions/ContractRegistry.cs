@@ -31,6 +31,7 @@ internal sealed class InterfaceContracts(Type interfaceType)
     private ImmutableArray<CompiledClause> invariants = [];
     private ImmutableDictionary<MethodInfo, ImmutableArray<CompiledClause>> members =
         ImmutableDictionary.Create<MethodInfo, ImmutableArray<CompiledClause>>(MethodIdentity.Comparer);
+    private ImmutableArray<MethodInfo> memberOrder = [];
 
     public Type InterfaceType { get; } = interfaceType;
 
@@ -38,6 +39,9 @@ internal sealed class InterfaceContracts(Type interfaceType)
 
     /// <summary>No invariant and no member clause has been defined.</summary>
     public bool IsEmpty => invariants.IsEmpty && members.IsEmpty;
+
+    /// <summary>The members that have clauses, in the order of their first definition.</summary>
+    public ImmutableArray<MethodInfo> Members => memberOrder;
 
     public ImmutableArray<CompiledClause> ClausesFor(MethodInfo method) =>
         members.TryGetValue(method, out ImmutableArray<CompiledClause> clauses) ? clauses : [];
@@ -56,6 +60,11 @@ internal sealed class InterfaceContracts(Type interfaceType)
     {
         lock (gate)
         {
+            if (!members.ContainsKey(method))
+            {
+                memberOrder = memberOrder.Add(method);
+            }
+
             members = members.SetItem(method, ClausesFor(method).AddRange(clauses));
         }
 

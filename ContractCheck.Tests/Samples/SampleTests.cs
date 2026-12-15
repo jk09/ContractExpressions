@@ -90,7 +90,7 @@ public class DevscoverySampleTests
         OverflowException exception = Assert.Throws<OverflowException>(() => Dbc.Make<IMyMath>(new MyMath()).AbsNetStyle(int.MinValue));
 
         Assert.Equal(ContractFailureKind.Precondition, exception.GetContractFailureKind());
-        Assert.Equal("x > -2147483648", exception.Data["ContractCheck.Condition"]);
+        Assert.Equal("x > int.MinValue", exception.Data["ContractCheck.Condition"]);
     }
 
     [Fact]

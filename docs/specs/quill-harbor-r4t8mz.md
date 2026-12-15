@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Clause source text (`[CallerArgumentExpression]` on `Dbc.Def`/`Dbc.DefSetter`, `Dbc.Clauses<T>()`) |
 | **Spec ID** | quill-harbor-r4t8mz |
-| **Status** | Draft |
+| **Status** | Active |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 21:05 +00:00 |
-| **Last updated** | 2026-12-15 21:05 +00:00 |
+| **Last updated** | 2026-12-15 21:41 +00:00 |
 | **Affected features** | `ContractCheck/Features/Definitions` (new overloads, source-text splitting, `Dbc.Clauses<T>()`, `ContractClauseInfo`); `ContractCheck/Features/Failures` (messages quote source text; no API change); `ContractCheck.Analyzers` (must still recognise the new overloads); `ContractCheck.CodeFixes` (generated calls must still bind) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | ADR 0011 (loop contracts already use `CallerArgumentExpression`) |
@@ -83,17 +83,17 @@
 
 ## 11. Acceptance Criteria
 
-- [ ] All existing tests pass and every existing `Dbc.Def`/`DefSetter` call compiles unchanged.
-- [ ] For each clause count 1…8, a `Def` call binds to the fixed-count overload and its failure message quotes the source text. A call with 9 clauses uses the `params` overload with `ExpressionPrinter` text (a test asserts both).
-- [ ] A failing precondition written with a named constant, a hex literal and a comment reports `ContractText`/`ConditionText` exactly as written, minus the comment and with whitespace collapsed.
-- [ ] `ConditionText` is the first argument for `Requires`, `Requires<TException>`, `Ensures`, `EnsuresOnThrow<TException>`, `Invariant`, `Assert` and `Assume`, including when a message argument follows and when the condition contains strings with `,`, `)` or `=>`.
-- [ ] Multi-line clauses and clauses with block bodies (`x => { Contract.Requires(...); }`) are normalised and split correctly.
-- [ ] A clause passed as a variable, and a text passed explicitly as `null`, fall back to `ExpressionPrinter` text with `IsSourceText == false`.
-- [ ] A rejected definition's `InvalidOperationException` quotes the source text of the offending selector or clause.
-- [ ] `Dbc.Clauses<T>()` returns invariants, then member clauses in definition order, including inherited ones, with correct `Member`, `IsSetter`, `Kind`, `ExceptionType` and texts. It works before any `Dbc.Make<T>` call.
-- [ ] The analyzer reports the same diagnostics at the same locations for the new overloads (existing analyzer tests pass, plus one test with 1, one with 8 and one with 9 clauses).
-- [ ] The generated files are reproducible: running the generator again gives no diff.
-- [ ] Definitions feature README, `docs/features.md` and a new ADR document the decision (fixed-count overloads instead of a breaking change).
+- [x] All existing tests pass and every existing `Dbc.Def`/`DefSetter` call compiles unchanged.
+- [x] For each clause count 1…8, a `Def` call binds to the fixed-count overload and its failure message quotes the source text. A call with 9 clauses uses the `params` overload with `ExpressionPrinter` text (a test asserts both).
+- [x] A failing precondition written with a named constant, a hex literal and a comment reports `ContractText`/`ConditionText` exactly as written, minus the comment and with whitespace collapsed.
+- [x] `ConditionText` is the first argument for `Requires`, `Requires<TException>`, `Ensures`, `EnsuresOnThrow<TException>`, `Invariant`, `Assert` and `Assume`, including when a message argument follows and when the condition contains strings with `,`, `)` or `=>`.
+- [x] Multi-line clauses and clauses with block bodies (`x => { Contract.Requires(...); }`) are normalised and split correctly. (Block bodies can't be expression trees, so that part does not apply; see §14.)
+- [x] A clause passed as a variable, and a text passed explicitly as `null`, fall back to `ExpressionPrinter` text with `IsSourceText == false`.
+- [x] A rejected definition's `InvalidOperationException` quotes the source text of the offending selector or clause.
+- [x] `Dbc.Clauses<T>()` returns invariants, then member clauses in definition order, including inherited ones, with correct `Member`, `IsSetter`, `Kind`, `ExceptionType` and texts. It works before any `Dbc.Make<T>` call.
+- [x] The analyzer reports the same diagnostics at the same locations for the new overloads (existing analyzer tests pass, plus one test with 1, one with 8 and one with 9 clauses).
+- [x] The generated files are reproducible: running the generator again gives no diff.
+- [x] Definitions feature README, `docs/features.md` and a new ADR document the decision (fixed-count overloads instead of a breaking change).
 
 ## 12. Testing / Verification
 
@@ -108,3 +108,12 @@
 
 ## 14. Changes during implementation
 
+- **Overload count.** The library has 47 `params` overloads (32 `Def`: 0–15 parameters, `void` and value-returning; 15 `DefSetter`: 0–14 index parameters), not 49, so the generator adds 376 overloads (47 × 8).
+- **No 0-clause overload.** A `Def(member, string? memberText = null)` overload makes `Dbc.Def(sel, [c1, c2])` ambiguous, because a collection expression converts to `string` as well as to the `params` array. So an interface invariant defined alone, `Dbc.Def((IFoo x) => Contract.Invariant(...))`, still binds to `params` and gets `ExpressionPrinter` text. With two or more invariants in one call, all of them get source text.
+- **Block bodies dropped.** A statement lambda cannot become an expression tree (CS0834), so a clause is never `x => { ...; }`. The splitter does not handle blocks, and the criterion about them does not apply.
+- **Normalisation.** Besides collapsing whitespace and removing comments, it drops the space right after `(`/`[` and before `)`/`]`/`,`/`;`, so a multi-line clause or a removed comment does not leave `Requires( x` or `a )`.
+- **Call forms.** Under `using static System.Diagnostics.Contracts.Contract`, a body like `Requires(...)` is split too. The body must call the method the expression tree calls.
+- **Definition errors** quote the whole lambda as written, e.g. `(IFoo x, int a) => Console.WriteLine(a)`, not just its body, because the messages already showed the whole lambda (as printed text).
+- **`Dbc.Clauses<T>()` order:** for each interface, invariants first, then the clauses grouped by member, members in the order of their first definition. Inherited interfaces come nearest first. When contract inheritance is off for `T`, only `T`'s own clauses are listed. `Dbc.Clauses<T>()` lives in Enforcement, beside `Dbc.Make`, because it loads contract classes as `Make` does. `ContractClauseInfo` lives in Definitions.
+- **Generator:** a .NET 10 file-based app, `tools/GenerateDefTextOverloads.cs` (`dotnet run tools/GenerateDefTextOverloads.cs`). It reads the `params` overloads and their XML docs and writes `Dbc.Def.Texts.g.cs` and `Dbc.DefSetter.Texts.g.cs`. Running it twice gives the same output.
+- **Existing tests:** three expectations changed from printed text to the source as written: `int.MinValue` instead of `-2147483648`, and `xs!.Length` instead of `xs.Length`.

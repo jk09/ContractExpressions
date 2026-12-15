@@ -73,7 +73,7 @@ public class TypedRequiresTests
         // ContractExpressions.Tests/CE-1/RequiresWithTypedExceptionTests.cs: Abs_MinValue (failed in ContractExpressions4).
         OverflowException exception = Assert.Throws<OverflowException>(() => Dbc.Make<IChecked>(new Checked()).Abs(int.MinValue));
 
-        Assert.Equal("Precondition failed: x > -2147483648", exception.Message);
+        Assert.Equal("Precondition failed: x > int.MinValue", exception.Message);
     }
 
     [Fact]

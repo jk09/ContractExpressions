@@ -4,6 +4,7 @@ Wraps an implementation in a proxy (`Dbc.Make<T>`) that checks the registered co
 
 ## Entry points
 - `Dbc.Make<T>(T target)` – loads the contract classes, checks interface invariants, returns the proxy – `Dbc.Make.cs`; `Dbc.Make(Type, object)` and `Dbc.HasContracts(Type)` for interfaces known at run time – `Dbc.MakeNonGeneric.cs`
+- `Dbc.Clauses<T>()` – lists the clauses that apply to `T` (own, then inherited nearest first) with their source text, after loading the contract classes as `Make` does – `Dbc.Clauses.cs`
 - `Dbc.CheckingLevel` (`ContractCheckingLevel`: `None` … `Full`) – which clause kinds proxies check; initial value from runtimeconfig – `Dbc.CheckingLevel.cs`, filtered in `MemberContracts.cs`
 - `ContractAwareProxy` (`DispatchProxy`) → `ContractInvoker.Invoke` – runs the checks around each call – `ContractInvoker.cs`
 - `ContractClassLoader` – runs each contract class once (thread-safe), validates `[ContractClassFor]`, closes generic contract classes; falls back to the `[ContractClassFor]` class when a Release build dropped `[ContractClass]` – `ContractClassLoader.cs`
@@ -18,6 +19,7 @@ Wraps an implementation in a proxy (`Dbc.Make<T>`) that checks the registered co
 - Contracts load the same in Debug and Release, even when `[ContractClass]` was compiled away – `ContractClassLoadingTests`
 - Each checking level runs exactly its clause kinds; skipped kinds cost nothing (no old values, no creation invariants); a bad runtimeconfig value fails naming it – `CheckingLevelTests`
 - Target exceptions keep their stack trace – `ProxyTests`
+- `Dbc.Clauses<T>()` does not depend on whether a proxy was made; per interface: invariants, then clauses by member in first-definition order – `ClausesQueryTests`
 
 ## Dependencies
 - Features: Definitions (`ContractRegistry`, `CompiledClause`), Failures (`FailureReporter`)
@@ -29,4 +31,4 @@ Wraps an implementation in a proxy (`Dbc.Make<T>`) that checks the registered co
 |---|---|---|---|
 | – | | | |
 
-Spec: amber-harbor-v9p6ri, canyon-tundra-ymf1vj · ADRs: 0001, 0003, 0004, 0007
+Spec: amber-harbor-v9p6ri, canyon-tundra-ymf1vj, quill-harbor-r4t8mz · ADRs: 0001, 0003, 0004, 0007, 0013

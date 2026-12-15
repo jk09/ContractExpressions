@@ -185,11 +185,35 @@ internal static class MemberSelector
     }
 }
 
-/// <summary>Builds the exceptions thrown for malformed contract definitions.</summary>
+/// <summary>
+/// Builds the exceptions thrown for malformed contract definitions. While a <c>Dbc.Def</c> call is being defined,
+/// <see cref="WithSourceTexts"/> makes the selector and clause lambdas quote their source text instead of printed text.
+/// </summary>
 internal static class DefinitionErrors
 {
+    [ThreadStatic]
+    private static IReadOnlyDictionary<LambdaExpression, string>? sourceTexts;
+
     public static InvalidOperationException Create(Type interfaceType, Expression expression, string reason) =>
-        new($"Invalid contract definition for {TypeNames.Format(interfaceType)}: {ExpressionPrinter.Print(expression)} – {reason}.");
+        new($"Invalid contract definition for {TypeNames.Format(interfaceType)}: {Text(expression)} – {reason}.");
+
+    /// <summary>Lets errors raised until the scope is disposed quote the normalized source texts of these lambdas.</summary>
+    public static IDisposable WithSourceTexts(IReadOnlyDictionary<LambdaExpression, string> texts)
+    {
+        IReadOnlyDictionary<LambdaExpression, string>? previous = sourceTexts;
+        sourceTexts = texts;
+        return new Scope(previous);
+    }
+
+    private static string Text(Expression expression) =>
+        expression is LambdaExpression lambda && sourceTexts is { } texts && texts.TryGetValue(lambda, out string? text)
+            ? text
+            : ExpressionPrinter.Print(expression);
+
+    private sealed class Scope(IReadOnlyDictionary<LambdaExpression, string>? previous) : IDisposable
+    {
+        public void Dispose() => sourceTexts = previous;
+    }
 
     public static InvalidOperationException Create(Type interfaceType, string reason) =>
         new($"Invalid contract definition for {TypeNames.Format(interfaceType)}: {reason}.");

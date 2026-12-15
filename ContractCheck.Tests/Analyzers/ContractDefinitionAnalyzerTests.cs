@@ -284,4 +284,27 @@ public sealed class ContractDefinitionAnalyzerTests
         Dbc.Def((ISpecialStore x, string item) => x.Add(item), (ISpecialStore x, string item) => Contract.Ensures(x.Count > 0));
         Dbc.Def((ISpecialStore x) => Contract.Invariant(x.Count <= x.Limit));
         """));
+
+    // Clause counts: 1–8 clauses bind to the [CallerArgumentExpression] overloads, 9 to the params overload (spec quill-harbor-r4t8mz).
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    [InlineData(9)]
+    public Task CCK0002_reports_the_last_clause_of_a_definition_with_n_clauses(int count) => ReportsAsync(
+        "CCK0002",
+        Define("Dbc.Def((IStore x, string item) => x.Add(item), "
+            + string.Concat(Enumerable.Repeat("(IStore x, string item) => Contract.Requires(item != null), ", count - 1))
+            + "(IStore x, string item) => [|Console.WriteLine(item)|]);"),
+        "a contract clause must be a single call to System.Diagnostics.Contracts.Contract");
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    [InlineData(9)]
+    public Task Definitions_with_n_valid_clauses_are_silent(int count) => SilentAsync(Define(
+        "Dbc.Def((IStore x, int index) => x[index], "
+        + string.Join(", ", Enumerable.Repeat("(IStore x, int index) => Contract.Requires(index >= 0)", count)) + ");\n"
+        + "Dbc.DefSetter((IStore x) => x.Limit, "
+        + string.Join(", ", Enumerable.Repeat("(IStore x, int value) => Contract.Requires(value > 0)", count)) + ");"));
 }
