@@ -4,7 +4,7 @@ Reports contract failures (of proxies and of loop contracts) the way CodeContrac
 
 ## Entry points
 - `ContractViolationException` – public; `Kind`, `Method`, `Condition`, `UserMessage`, `ContractText`, `InterfaceType`, `Member` – `ContractViolationException.cs`
-- `GetContractFailureKind()` / `IsEntryCheckFailure()` extensions – `ContractFailureExtensions.cs`
+- `GetContractFailureKind()` / `IsEntryCheckFailure()` extensions, `[Pure]` so contract conditions may call them (CCK0010) – `ContractFailureExtensions.cs`
 - `FailureReporter.Report` – raises the event and decides handled / throw; failures outside a proxy (loop contracts) carry their own method name and location – `FailureReporter.cs`
 - `TypedExceptionFactory` – builds `Requires<TException>` exceptions with the legacy constructor rules – `TypedExceptionFactory.cs`
 

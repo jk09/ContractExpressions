@@ -19,7 +19,7 @@ internal static class AnalyzerHarness
     public static ImmutableArray<MetadataReference> References => LazyReferences.Value;
 
     public static ImmutableArray<DiagnosticAnalyzer> AllAnalyzers { get; } =
-        [new ContractDefinitionAnalyzer(), new ConditionalContractsAnalyzer(), new DecidabilityAnalyzer()];
+        [new ContractDefinitionAnalyzer(), new ConditionalContractsAnalyzer(), new DecidabilityAnalyzer(), new PurityAnalyzer()];
 
     public static CSharpParseOptions ParseOptions(params string[] preprocessorSymbols) =>
         new(LanguageVersion.CSharp12, preprocessorSymbols: preprocessorSymbols);

@@ -186,9 +186,8 @@ public sealed class DecidabilityAnalyzerTests
         "call to INumbers.Next, which is not known to be pure", "mark it [Pure]");
 
     [Fact]
-    public Task String_methods_are_not_known_to_be_pure() => Undecidable(
-        "Dbc.Def((INumbers x) => Contract.Invariant([|x.Name.Contains(\"a\")|]));",
-        "call to String.Contains");
+    public Task String_methods_are_pure_uninterpreted_functions() => SilentAsync(Decidable(
+        "Dbc.Def((INumbers x) => Contract.Invariant(x.Name.Contains(\"a\")));"));
 
     [Fact]
     public Task String_concatenation_is_reported() => Undecidable(
@@ -242,9 +241,12 @@ public sealed class DecidabilityAnalyzerTests
         """;
 
     [Fact]
-    public Task Loop_clauses_without_the_attribute_are_not_checked() => SilentAsync(Loop(
-        "Dbc.Loop().Invariant(() => root * root <= n).Variant(() => n - root * root).Until(() => Gcd(i, n) == 1).Start();",
-        methodAttribute: ""));
+    public async Task Loop_clauses_without_the_attribute_are_not_checked() =>
+        Assert.DoesNotContain(
+            await AnalyzeAsync(Loop(
+                "Dbc.Loop().Invariant(() => root * root <= n).Variant(() => n - root * root).Until(() => Gcd(i, n) == 1).Start();",
+                methodAttribute: "")),
+            d => d.Id == "CCK0009");
 
     [Fact]
     public Task Linear_loop_clauses_are_decidable() => SilentAsync(Loop("""

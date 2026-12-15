@@ -1,8 +1,10 @@
+#define CONTRACTS_FULL // [Pure] is [Conditional("CONTRACTS_FULL")]
+
 using System.Diagnostics.Contracts;
 
 namespace ContractCheck;
 
-/// <summary>Helpers for recognising exceptions caused by contract failures.</summary>
+/// <summary>Helpers for recognising exceptions caused by contract failures; both are <see cref="PureAttribute">[Pure]</see>, so contracts may call them.</summary>
 public static class ContractFailureExtensions
 {
     internal const string FailureKindKey = "ContractCheck.FailureKind";
@@ -16,6 +18,7 @@ public static class ContractFailureExtensions
     /// Returns <see langword="null"/> for any other exception.
     /// </summary>
     /// <param name="exception">The exception to inspect.</param>
+    [Pure]
     public static ContractFailureKind? GetContractFailureKind(this Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -34,6 +37,7 @@ public static class ContractFailureExtensions
     /// Such failures mean the caller passed arguments, or used the object in a state, that the contract rejects.
     /// </summary>
     /// <param name="exception">The exception to inspect.</param>
+    [Pure]
     public static bool IsEntryCheckFailure(this Exception exception) =>
         exception.GetContractFailureKind() is ContractFailureKind.Precondition or ContractFailureKind.Assert or ContractFailureKind.Assume;
 }

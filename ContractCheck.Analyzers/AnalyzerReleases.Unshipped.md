@@ -14,3 +14,4 @@ CCK0006 | ContractCheck | Warning | ConditionalContractsAnalyzer: contract attri
 CCK0007 | ContractCheck | Error | ConditionalContractsAnalyzer: Contract call that terminates the process
 CCK0008 | ContractCheck | Warning | ContractDefinitionAnalyzer: precondition added to an inherited member
 CCK0009 | ContractCheck | Warning | DecidabilityAnalyzer: clause outside the decidable fragment ([DecidableContracts])
+CCK0010 | ContractCheck | Warning | PurityAnalyzer: contract condition calls a member not known to be pure, or assigns

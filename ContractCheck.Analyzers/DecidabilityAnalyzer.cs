@@ -108,7 +108,7 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>The condition of a clause body that is one <c>Contract.Requires/Ensures/EnsuresOnThrow/Invariant/Assert/Assume</c> call.</summary>
-    private static IOperation? Condition(SemanticModel model, ExpressionSyntax body, KnownSymbols symbols, SyntaxNodeAnalysisContext context)
+    internal static IOperation? Condition(SemanticModel model, ExpressionSyntax body, KnownSymbols symbols, SyntaxNodeAnalysisContext context)
     {
         while (body is ParenthesizedExpressionSyntax parenthesized)
         {
@@ -125,7 +125,7 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
                 : null;
     }
 
-    private static bool OptedIn(ISymbol? symbol, INamedTypeSymbol optIn)
+    internal static bool OptedIn(ISymbol? symbol, INamedTypeSymbol optIn)
     {
         for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
         {
@@ -143,7 +143,7 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    private static bool HasAttribute(ISymbol symbol, INamedTypeSymbol attribute) =>
+    internal static bool HasAttribute(ISymbol symbol, INamedTypeSymbol attribute) =>
         symbol.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute));
 }
 
@@ -165,6 +165,8 @@ internal enum Quantifier
 /// <summary>Classifies a clause condition against the decidable fragment and reports the smallest sub-expressions outside it.</summary>
 internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSymbols symbols, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable)
 {
+    private readonly PurityRules purity = new(pure);
+
     public void Clause(IOperation condition) => Formula(condition, Polarity.Positive, null);
 
     /// <summary>A loop variant: a linear integer term.</summary>
@@ -428,7 +430,7 @@ internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSym
             return;
         }
 
-        if (!IsPure(method))
+        if (!purity.IsPure(method))
         {
             Report(invocation, $"call to {method.ContainingType.Name}.{method.Name}, which is not known to be pure; only pure calls are uninterpreted functions, so mark it [Pure] if it has no side effects");
             return;
@@ -473,31 +475,6 @@ internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSym
                 return;
         }
     }
-
-    private bool IsPure(IMethodSymbol method)
-    {
-        method = method.ReducedFrom ?? method;
-        if (method.MethodKind is MethodKind.PropertyGet or MethodKind.UserDefinedOperator or MethodKind.Conversion
-            || HasPure(method)
-            || HasPure(method.ContainingType)
-            || (method.OriginalDefinition is { } original && !SymbolEqualityComparer.Default.Equals(original, method) && HasPure(original)))
-        {
-            return true;
-        }
-
-        INamedTypeSymbol type = method.ContainingType;
-        return (type.SpecialType, method.Name) switch
-        {
-            (SpecialType.System_Object, "Equals" or "ReferenceEquals") => true,
-            (SpecialType.System_String, "IsNullOrEmpty" or "Equals") => true,
-            (SpecialType.System_Nullable_T, "GetValueOrDefault") => true,
-            (_, "Equals" or "CompareTo") when IsPrimitive(type) => true,
-            _ => type.ToDisplayString() == "System.Math" && method.Name is "Abs" or "Min" or "Max" or "Sign",
-        };
-    }
-
-    private bool HasPure(ISymbol symbol) =>
-        pure is not null && symbol.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, pure));
 
     private void ReportCollectionQuantifier(IInvocationOperation invocation) =>
         Report(

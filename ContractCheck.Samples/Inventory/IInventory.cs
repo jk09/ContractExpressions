@@ -11,6 +11,7 @@ namespace ContractCheck.Samples.Inventory;
 [ContractClass(typeof(InventoryContracts))]
 public interface IInventory
 {
+    [Pure] // a query: clauses may call it (CCK0010), and the proxy checks no invariants after it
     int Available(string sku);
 
     Task RestockAsync(string sku, int quantity);
