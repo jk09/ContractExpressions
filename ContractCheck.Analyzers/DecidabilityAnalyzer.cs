@@ -62,7 +62,8 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var walker = new FragmentWalker(context, symbols, pure, enumerable);
+        var walker = new FragmentWalker(symbols, pure, enumerable, (operation, reason) =>
+            context.ReportDiagnostic(Diagnostic.Create(Descriptors.UndecidableClause, operation.Syntax.GetLocation(), operation.Syntax.ToString(), reason)));
         SeparatedSyntaxList<ArgumentSyntax> arguments = invocation.ArgumentList.Arguments;
         if (loopClause)
         {
@@ -73,7 +74,7 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
         for (int i = 0; i < arguments.Count; i++)
         {
             if (arguments[i].Expression is LambdaExpressionSyntax { ExpressionBody: { } body }
-                && Condition(context.SemanticModel, body, symbols, context) is { } condition
+                && Condition(context.SemanticModel, body, symbols, context.CancellationToken) is { } condition
                 && (i > 0 || method.Name == "Def"))
             {
                 walker.Clause(condition);
@@ -108,7 +109,13 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>The condition of a clause body that is one <c>Contract.Requires/Ensures/EnsuresOnThrow/Invariant/Assert/Assume</c> call.</summary>
-    internal static IOperation? Condition(SemanticModel model, ExpressionSyntax body, KnownSymbols symbols, SyntaxNodeAnalysisContext context)
+    internal static IOperation? Condition(SemanticModel model, ExpressionSyntax body, KnownSymbols symbols, System.Threading.CancellationToken cancellationToken) =>
+        ConditionCall(model, body, symbols, cancellationToken) is { } call
+            ? model.GetOperation(call.ArgumentList.Arguments[0].Expression, cancellationToken)
+            : null;
+
+    /// <summary>A clause body that is one <c>Contract.Requires/Ensures/EnsuresOnThrow/Invariant/Assert/Assume</c> call, or null.</summary>
+    internal static InvocationExpressionSyntax? ConditionCall(SemanticModel model, ExpressionSyntax body, KnownSymbols symbols, System.Threading.CancellationToken cancellationToken)
     {
         while (body is ParenthesizedExpressionSyntax parenthesized)
         {
@@ -116,12 +123,12 @@ public sealed class DecidabilityAnalyzer : DiagnosticAnalyzer
         }
 
         return body is InvocationExpressionSyntax { ArgumentList.Arguments.Count: > 0 } call
-            && model.GetSymbolInfo(call, context.CancellationToken).Symbol is IMethodSymbol
+            && model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol
             {
                 Name: "Requires" or "Ensures" or "EnsuresOnThrow" or "Invariant" or "Assert" or "Assume",
             } clause
             && SymbolEqualityComparer.Default.Equals(clause.ContainingType, symbols.Contract)
-                ? model.GetOperation(call.ArgumentList.Arguments[0].Expression, context.CancellationToken)
+                ? call
                 : null;
     }
 
@@ -163,7 +170,7 @@ internal enum Quantifier
 }
 
 /// <summary>Classifies a clause condition against the decidable fragment and reports the smallest sub-expressions outside it.</summary>
-internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSymbols symbols, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable)
+internal sealed class FragmentWalker(KnownSymbols symbols, INamedTypeSymbol? pure, INamedTypeSymbol? enumerable, System.Action<IOperation, string> report)
 {
     private readonly PurityRules purity = new(pure);
 
@@ -476,15 +483,18 @@ internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSym
         }
     }
 
+    /// <summary>Whether a call is an uninterpreted function here; shared with the SMT-LIB translator.</summary>
+    internal bool IsPure(IMethodSymbol method) => purity.IsPure(method);
+
     private void ReportCollectionQuantifier(IInvocationOperation invocation) =>
         Report(
             invocation,
             $"Contract.{invocation.TargetMethod.Name} over a collection is an unbounded quantifier; quantify over indexes instead, e.g. Contract.{invocation.TargetMethod.Name}(0, xs.Length, i => ... xs[i] ...)");
 
-    private static bool IsBounded(IInvocationOperation invocation) =>
+    internal static bool IsBounded(IInvocationOperation invocation) =>
         invocation.TargetMethod.Parameters.Length == 3 && invocation.TargetMethod.Parameters[0].Type.SpecialType == SpecialType.System_Int32;
 
-    private static IOperation Argument(IInvocationOperation invocation, int index) =>
+    internal static IOperation Argument(IInvocationOperation invocation, int index) =>
         invocation.Arguments.First(a => a.Parameter?.Ordinal == index).Value;
 
     /// <summary>The returned expression of a single-expression lambda, through delegate creations and conversions.</summary>
@@ -557,8 +567,7 @@ internal sealed class FragmentWalker(SyntaxNodeAnalysisContext context, KnownSym
         _ => operation.Kind.ToString(),
     };
 
-    private void Report(IOperation operation, string reason) =>
-        context.ReportDiagnostic(Diagnostic.Create(Descriptors.UndecidableClause, operation.Syntax.GetLocation(), operation.Syntax.ToString(), reason));
+    private void Report(IOperation operation, string reason) => report(operation, reason);
 
     private static Polarity Flip(Polarity polarity) => polarity switch
     {

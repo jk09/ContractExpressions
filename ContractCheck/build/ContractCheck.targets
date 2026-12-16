@@ -1,0 +1,54 @@
+<Project>
+
+  <!-- ContractCheck: with ContractCheckEmitSmtLib=true, writes the SMT-LIB scripts that the ContractCheck generator
+       makes for [DecidableContracts] clauses to $(ContractCheckSmtLibOutputPath) (default: obj/<config>/<tfm>/smt/).
+       Analyzers can't write files, so the compiler emits the generated sources and this target extracts the scripts. -->
+  <PropertyGroup Condition="'$(ContractCheckEmitSmtLib)' == 'true'">
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+
+  <UsingTask TaskName="ContractCheckExtractSmtLib" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(OutputDirectory);
+        foreach (string stale in Directory.GetFiles(OutputDirectory, "*.smt2"))
+        {
+            File.Delete(stale);
+        }
+
+        foreach (ITaskItem item in Sources)
+        {
+            string text = File.ReadAllText(item.ItemSpec);
+            int start = text.IndexOf("= @\"", StringComparison.Ordinal);
+            int end = text.LastIndexOf("\";", StringComparison.Ordinal);
+            if (start < 0 || end <= start)
+            {
+                continue;
+            }
+
+            string script = text.Substring(start + 4, end - start - 4).Replace("\"\"", "\"");
+            string file = Path.GetFileName(item.ItemSpec);
+            string name = file.Substring("SmtLib.".Length, file.Length - "SmtLib.".Length - ".g.cs".Length);
+            File.WriteAllText(Path.Combine(OutputDirectory, name), script);
+            Log.LogMessage(MessageImportance.High, "ContractCheck: wrote " + Path.Combine(OutputDirectory, name));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ContractCheckEmitSmtLib" AfterTargets="CoreCompile" Condition="'$(ContractCheckEmitSmtLib)' == 'true'">
+    <PropertyGroup>
+      <ContractCheckSmtLibOutputPath Condition="'$(ContractCheckSmtLibOutputPath)' == ''">$(IntermediateOutputPath)smt</ContractCheckSmtLibOutputPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ContractCheckSmtLibSource Include="$(CompilerGeneratedFilesOutputPath)/**/SmtLib.*.smt2.g.cs" />
+    </ItemGroup>
+    <ContractCheckExtractSmtLib Sources="@(_ContractCheckSmtLibSource)" OutputDirectory="$(ContractCheckSmtLibOutputPath)" />
+  </Target>
+
+</Project>
