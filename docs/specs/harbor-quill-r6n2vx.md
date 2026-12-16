@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | SMT-LIB output for `[DecidableContracts]` clauses |
 | **Spec ID** | harbor-quill-r6n2vx |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 21:30 +00:00 |
-| **Last updated** | 2026-12-16 06:30 +00:00 |
+| **Last updated** | 2026-12-16 20:25 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (SMT-LIB generator, MSBuild target); `ContractCheck.Analyzers` (new `SmtLibGenerator`, walker shared with `DecidabilityAnalyzer`); `ContractCheck` package (`build/ContractCheck.targets`); `ContractCheck.Samples` (imports the targets); CI (installs z3) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | cedar-lattice-k4m8tz and ember-trellis-p3w9qd (CCK0009); ADR 0012 lists "emit SMT-LIB" as follow-up; design doc §10.1 (SMT solvers, Z3/CVC5) |
