@@ -36,6 +36,9 @@ jobs:
             9.0.x
             10.0.x
 
+      - name: Install z3 (the SMT-LIB generator tests run it on the generated scripts)
+        run: sudo apt-get update && sudo apt-get install -y z3
+
       - name: Restore
         run: dotnet restore ContractExpressions.sln -p:TestAllFrameworks=true
 

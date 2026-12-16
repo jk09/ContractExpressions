@@ -75,7 +75,7 @@ public sealed class PurityAnalyzer : DiagnosticAnalyzer
             for (int i = 0; i < arguments.Count; i++)
             {
                 if (arguments[i].Expression is LambdaExpressionSyntax { ExpressionBody: { } body }
-                    && DecidabilityAnalyzer.Condition(context.SemanticModel, body, symbols, context) is { } condition
+                    && DecidabilityAnalyzer.Condition(context.SemanticModel, body, symbols, context.CancellationToken) is { } condition
                     && (i > 0 || method.Name == "Def"))
                 {
                     Check(context, condition, purity);

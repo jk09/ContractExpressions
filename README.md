@@ -432,6 +432,21 @@ internal sealed class AccountContracts { /* Dbc.Def(...) clauses as usual */ }
 public int BinarySearch(int[] sorted, int key)   // checks the Dbc.Loop() invariants, variant and Until inside
 ```
 
+#### SMT-LIB
+
+For every opted-in contract interface and `Dbc.Loop`, the package's source generator also writes an SMT-LIB 2.6
+script: declarations (an uninterpreted sort per reference type, getters and `[Pure]` methods as functions,
+`|old f|` twins for `OldValue`), each clause as a named `define-fun`, and consistency queries – the preconditions
+and invariants can hold on entry; the postconditions and invariants can hold on return; for loops, the invariants with
+a non-negative variant. Clauses CCK0009 reports appear as `; skipped` comments.
+
+```
+dotnet build -p:ContractCheckEmitSmtLib=true          # writes obj/<config>/<tfm>/smt/*.smt2
+z3 obj/Debug/net10.0/smt/INonNullStack_T.smt2          # one sat per query; unsat = vacuous or contradictory contract
+```
+
+The scripts are also compiled into the assembly as `ContractCheck.Generated.SmtLib.Scripts` (name → text).
+
 ## Dependency injection
 
 `ContractCheck.DependencyInjection` wraps existing Microsoft.Extensions.DependencyInjection registrations in proxies:

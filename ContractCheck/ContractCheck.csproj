@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="build\ContractCheck.targets" Pack="true" PackagePath="build" />
     <InternalsVisibleTo Include="ContractCheck.Tests" />
   </ItemGroup>
 
