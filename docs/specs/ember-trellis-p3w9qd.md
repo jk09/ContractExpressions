@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Decidable loop contracts (CCK0009 on `Dbc.Loop` clauses) |
 | **Spec ID** | ember-trellis-p3w9qd |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-14 21:00 +00:00 |
-| **Last updated** | 2026-12-14 21:45 +00:00 |
+| **Last updated** | 2026-12-14 21:15 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (method-level opt-in, loop clauses); `ContractCheck.Analyzers` (`DecidabilityAnalyzer`); `ContractCheck.Samples` (opt-in on loop sample methods) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | Follows cedar-lattice-k4m8tz (PR #8) and lantern-meadow-q7k2zp (`Dbc.Loop`); ADR 0012 lists loops as follow-up work |
