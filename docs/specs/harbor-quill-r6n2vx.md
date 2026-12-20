@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | SMT-LIB output for `[DecidableContracts]` clauses |
 | **Spec ID** | harbor-quill-r6n2vx |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-15 21:30 +00:00 |
-| **Last updated** | 2026-12-16 06:30 +00:00 |
+| **Last updated** | 2026-12-16 20:25 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (SMT-LIB generator, MSBuild target); `ContractCheck.Analyzers` (new `SmtLibGenerator`, walker shared with `DecidabilityAnalyzer`); `ContractCheck` package (`build/ContractCheck.targets`); `ContractCheck.Samples` (imports the targets); CI (installs z3) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | cedar-lattice-k4m8tz and ember-trellis-p3w9qd (CCK0009); ADR 0012 lists "emit SMT-LIB" as follow-up; design doc §10.1 (SMT solvers, Z3/CVC5) |
@@ -179,4 +179,4 @@
   - An extra z3 test checks that contradictory postconditions answer `unsat` for query 2.
   - Without z3 on PATH, the solver tests are skipped. This was verified by running them with a PATH that leaves z3 out.
 - **Samples.** The sample build wrote `INonNullStack_T`, `INonNullStackWithUpdates_T`, `Loop_LoopAlgorithms_Max_L15` and `Loop_LoopAlgorithms_BinarySearch_L43`. z3 answers `sat` for every query in them.
-- **ADR.** ADR 0017 was drafted with Status `Proposed`. It records the choice of a generator plus an MSBuild target over a run-time API or a CLI tool.
+- **ADR.** ADR 0017 was drafted with Status `Proposed` and accepted by the owner on 2026-12-20. It records the choice of a generator plus an MSBuild target over a run-time API or a CLI tool.
