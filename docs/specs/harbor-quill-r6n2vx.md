@@ -179,4 +179,4 @@
   - An extra z3 test checks that contradictory postconditions answer `unsat` for query 2.
   - Without z3 on PATH, the solver tests are skipped. This was verified by running them with a PATH that leaves z3 out.
 - **Samples.** The sample build wrote `INonNullStack_T`, `INonNullStackWithUpdates_T`, `Loop_LoopAlgorithms_Max_L15` and `Loop_LoopAlgorithms_BinarySearch_L43`. z3 answers `sat` for every query in them.
-- **ADR.** ADR 0017 was drafted with Status `Proposed`. It records the choice of a generator plus an MSBuild target over a run-time API or a CLI tool.
+- **ADR.** ADR 0017 was drafted with Status `Proposed` and accepted by the owner on 2026-12-20. It records the choice of a generator plus an MSBuild target over a run-time API or a CLI tool.
