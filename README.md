@@ -538,8 +538,9 @@ Copy the skill folder (and the ContractCheck projects or packages) into your rep
   ([spec](docs/specs/quartz-willow-x7kgtw.md)).
 - **Process-wide checking level.** One level for all proxies; `[ContractOption]` switches single interfaces or
   members off.
-- **One contract per interface, not per method body.** Contracts describe the interface every implementation shares;
-  the only clauses inside method bodies are loop contracts (`Dbc.Loop`).
+- **One `Dbc.Def` contract per interface, not per implementation.** It describes what every implementation shares.
+  Checks for a single method body are written inside it, with `Dbc.Loop` or the inline `Dbc.Requires`, `Ensures`,
+  `Ensuring`, `Assert`, `Assume` and `Invariant` ([Contracts inside method bodies](#contracts-inside-method-bodies)).
 
 ## Migrating from ContractExpressions and ContractExpressions4
 
