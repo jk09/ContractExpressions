@@ -1,6 +1,6 @@
 # 0017. Emit SMT-LIB with a source generator and an MSBuild target
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-16
 - Features: Decidability
 - Spec: harbor-quill-r6n2vx
