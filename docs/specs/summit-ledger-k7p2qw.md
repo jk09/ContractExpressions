@@ -11,7 +11,7 @@
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-26 21:00 +00:00 |
-| **Last updated** | 2026-12-26 21:00 +00:00 |
+| **Last updated** | 2026-12-26 21:10 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (VC generation, docs); `ContractCheck.Analyzers` (`SmtTranslator` gains a state-aware mode, new `SymbolicExecutor`/`VcBuilder`, `SmtLibGenerator` emits `Verify_*` scripts); `ContractCheck.Samples` (new `Verified/Wallet` sample) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | harbor-quill-r6n2vx and ADR 0017 (SMT-LIB scripts), whose follow-up list includes "verification conditions for implementations"; ember-trellis-p3w9qd (loop clauses); design doc §2.3–2.5 (Hoare logic, weakest preconditions, loop rule) and §10.1 (deductive verifiers) |
@@ -29,6 +29,12 @@
   - core statements, modular calls and `Dbc.Loop` loops;
   - output in the SMT-LIB scripts;
   - mathematical integers, with no overflow VCs.
+- **Checked against main (d286e33) on 2026-12-26:**
+  - The MSBuild target extracts every `SmtLib.*.smt2.g.cs`, so `Verify_*` scripts need no change there.
+  - Existing scripts say "every (check-sat) should answer sat"; `Verify_*` scripts expect `unsat` and need their own header.
+  - CI emits the samples' scripts but doesn't run z3 on them.
+  - `[DecidableContracts]` on a method (as in the `Loops` sample) checks its clauses only; it doesn't opt its class in to verification.
+  - Proxies check no invariants when a member throws, and a call on `this` doesn't go through the proxy at all. The VCs have to cover both (requirement 6).
 - **Related issues or references:**
   - Hoare logic and the loop rule (invariant on entry, preservation, variant decrease, exit), design doc §2.
   - Modular verification: calls are replaced by the callee's contract.
@@ -41,6 +47,9 @@
 
 ## 5. Non-Goals
 
+- Constructors: whether the invariants hold for a new object isn't checked (listed as not verified; `Dbc.Make` still checks it at run time).
+- Exceptions the body doesn't throw itself: null dereferences, division by zero, index errors, and exceptions from callees that declare no `EnsuresOnThrow`.
+- Changes to the object from outside the interface's members, such as public setters or derived classes.
 - Integer overflow, IEEE semantics, arrays written by the body, heap objects other than `this`, aliasing, and concurrency.
 - Loops without a `Dbc.Loop` contract, recursion, `async`/`await`, `try`/`catch`/`finally`, `goto`, `switch` statements, LINQ in bodies, and lambdas other than `Dbc.Loop`'s.
 - Running z3 during the build, or reporting results as diagnostics.
@@ -71,7 +80,8 @@
    - **Data flow:** expression bodies; local declarations and assignments, including compound assignments, `++` and `--`; assignments to fields and auto-properties of `this`.
    - **Control flow:** `if`/`else`, `return`, and `throw new E(...)`. A throw is an exceptional exit checked against `EnsuresOnThrow<E'>` where `E` is `E'` or derives from it.
    - **Calls:**
-     - calls on `this` to members of the opted-in interface are modular (assert the callee's preconditions, havoc every field, assume the callee's postconditions and the invariants);
+     - calls on `this` to members of the opted-in interface are modular: assert the callee's preconditions and the invariants, havoc every field, assume the callee's postconditions and the invariants;
+     - if the callee declares `EnsuresOnThrow<E>`, the call also has an exceptional exit that assumes that clause;
      - pure calls follow CCK0009's purity rules: a pure call on `this` is inlined if it is expression-bodied, and otherwise becomes a state-indexed uninterpreted function;
      - pure static calls are uninterpreted functions, with `Math` and `CompareTo` expanded as in the clause translation;
      - `Dbc.*` inline checks become asserts (`Requires`/`Assert` are VCs) or assumptions (`Assume`).
@@ -86,7 +96,7 @@
    - Each VC is emitted as `(push 1)`, its hypotheses asserted, `(assert (not <goal>))`, `(check-sat)`, `(pop 1)`. The expected answer is `unsat`.
    - Each query has a comment naming:
      - the member;
-     - the VC kind: postcondition, invariant, throw postcondition, callee precondition, inline check, loop entry, loop preservation or variant;
+     - the VC kind: postcondition, invariant (on return, on throw, before a call), throw postcondition, callee precondition, inline check, loop entry, loop preservation or variant;
      - the path (the branch conditions taken);
      - the source line.
    - The script header explains `unsat` = verified and `sat` = counterexample (run `(get-model)` after it).
@@ -96,7 +106,11 @@
    - Not-verified members appear as `; not verified: <member>: <reason> [file(line)]`.
 6. **Soundness rules.**
    - A call or construct the executor can't model never becomes an assumption: the member is not verified.
-   - Pure calls whose value depends on `this` are indexed by the state version, so they can't carry values across a state change.
+   - Pure calls whose value depends on `this` are indexed by the state version, so they can't carry values across a state change. The same holds for reads of other objects, because a modular call may change them.
+   - Every member may assume the invariants on entry, so they must hold wherever another member can start: on return, on throw, and before each modular call.
+   - A postcondition or invariant to prove, or a callee precondition or invariant to assert, that is outside the fragment makes the member not verified. A clause that would only be assumed is left out, with a comment.
+   - Recursion, direct or through other members, makes the member not verified.
+   - The script header lists what isn't checked (section 5).
 
 ## 8. Non-Functional Requirements
 
@@ -145,13 +159,16 @@
   - a postcondition broken on one branch;
   - a broken invariant;
   - a missing callee precondition;
+  - an invariant broken at a call on `this`, and at a `throw`;
   - a non-preserved loop invariant;
   - a non-decreasing variant.
 - [ ] Unsupported constructs, such as a `for` loop without `Dbc.Loop`, `try`, or an impure call on another object, make the member `; not verified` with the reason, and produce no queries for it.
+- [ ] A member whose postcondition is outside the fragment is `; not verified`, not verified against the remaining clauses.
+- [ ] Constructors of a verified class are listed as not verified.
 - [ ] The expected exact text is produced for one small verified member.
-- [ ] The `Verified/Wallet` sample is marked `[DecidableContracts]`. `dotnet build ContractCheck.Samples -p:ContractCheckEmitSmtLib=true` writes `Verify_Wallet.smt2`, z3 answers `unsat` for every query in it, and the sample has a runtime test.
+- [ ] The `Verified/Wallet` sample is marked `[DecidableContracts]`. `dotnet build ContractCheck.Samples -p:ContractCheckEmitSmtLib=true` writes `Verify_Wallet.smt2`, z3 answers `unsat` for every query in it (also in CI), and the sample has a runtime test.
 - [ ] The NonNullStack sample isn't opted in to verification, because it writes arrays (documented as an example of what's out of scope).
-- [ ] Feature README, README, spec and ADR are updated. `dotnet build` and `dotnet test` pass.
+- [ ] Feature README, README, `CHANGELOG.md`, spec and ADR (next free number) are updated. `dotnet build` and `dotnet test` pass.
 
 ## 12. Testing / Verification
 
@@ -163,6 +180,7 @@
 
 - Rollout plan: part of the opt-in SMT-LIB output. Nothing changes for code that doesn't opt in.
 - Follow-up work:
+  - constructors (field initializers and constructor bodies establish the invariants);
   - overflow VCs;
   - array writes (SMT array theory);
   - other heap objects and frames;
