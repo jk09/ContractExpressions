@@ -9,6 +9,7 @@
     <PackageProjectUrl>https://github.com/jk09/ContractExpressions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/jk09/ContractExpressions</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>https://github.com/jk09/ContractExpressions/blob/main/CHANGELOG.md</PackageReleaseNotes>
   </PropertyGroup>
 
   <!-- Source Link (built into the .NET SDK) maps the PDBs to the commit; the PDBs ship in .snupkg symbol packages. -->
