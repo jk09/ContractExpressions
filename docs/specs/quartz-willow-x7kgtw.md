@@ -11,10 +11,10 @@
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-10-11 18:22 +00:00 |
-| **Last updated** | 2026-10-11 18:22 +00:00 |
-| **Affected features** | `ContractCheck/Features/Enforcement` (proxy factory selection); new project `ContractCheck.Generators` (or the analyzer assembly from canyon-tundra-ymf1vj) |
-| **Target release** | Not scheduled – to be implemented later (owner's decision, 2026-10-11) |
-| **Related links** | amber-harbor-v9p6ri (ContractCheck), canyon-tundra-ymf1vj (analyzer project this builds on) |
+| **Last updated** | 2026-12-26 20:45 +00:00 |
+| **Affected features** | `ContractCheck/Features/Enforcement` (proxy factory selection, support API for generated code); `ContractCheck.Analyzers` (the generator); later slices: `Definitions`, `Failures` |
+| **Target release** | Not scheduled; deferred by the owner on 2026-10-11, taken up again on 2026-12-26, delivered in slices (section 13) |
+| **Related links** | amber-harbor-v9p6ri (ContractCheck), canyon-tundra-ymf1vj (analyzer project this builds on), harbor-quill-r6n2vx (first source generator, ADR 0017), lichen-orbit-w8d3jf (invariant methods of targets, ADR 0016), quill-harbor-r4t8mz (clause source texts, ADR 0013) |
 
 ## 2. Summary
 
@@ -24,6 +24,13 @@
 ## 3. Background and Context
 
 - **Current behavior:** `ContractAwareProxy : DispatchProxy` forwards every call to `ContractInvoker.Invoke(MethodInfo, object?[] args)`, which checks compiled clauses and calls the target through `MethodInfo.Invoke`. Clauses are expression trees compiled with `Expression.Compile` (interpreted under AOT).
+- **Since this spec was written (checked against the code on 2026-12-26):**
+  - `SmtLibGenerator` made `ContractCheck.Analyzers` a generator assembly that already ships in the ContractCheck package, so no new project is needed.
+  - Proxies also run the target's `[ContractInvariantMethod]`s, found by reflection on the target type and compiled with `Expression.Compile`. Generated proxies must run them too, even for interfaces without contracts.
+  - Failure messages quote the clause as written (`[CallerArgumentExpression]`). Translated clauses must carry the same text.
+  - Inline contracts (`Dbc.Requires`, …) run inside method bodies and don't depend on the proxy. Only `Dbc.Invariant` does, through `InvariantScope`.
+  - `Dbc.Make(Type, object)` and `AddContractChecks()` make proxies of interfaces that no `Dbc.Make<T>` call site names.
+  - Building the library with `IsAotCompatible=true` reports trim or AOT warnings at 23 places. `DispatchProxy` (`Dbc.Make.cs`) is one of them; the others are clause compilation, contract class loading, async wrapping, invariant methods and typed exceptions. Generated proxies alone therefore don't make ContractCheck AOT-compatible.
 - **Motivation:** Suggested improvement 2 after amber-harbor-v9p6ri; the owner asked for a spec now and implementation later.
 - **Related references:** `DispatchProxy` is annotated `RequiresDynamicCode`; System.Text.Json and the configuration binder solved the same problem with source generators; the ContractCheck analyzer (canyon-tundra-ymf1vj) already parses `Dbc.Def` calls at compile time.
 
@@ -47,12 +54,16 @@
 
 ## 7. Functional Requirements
 
-1. An incremental source generator finds closed interface types used as `Dbc.Make<T>` type arguments (and interfaces marked `[ContractClass]` in the compilation) and emits `sealed class <Interface>ContractProxy : <Interface>` per interface, including inherited members, properties, indexers, events, default interface members, generic methods, `ref`/`out`/`in` parameters and async members.
-2. Generated proxies register themselves through a `[ModuleInitializer]` in a factory table; `Dbc.Make<T>` uses the generated factory when present, otherwise `DispatchProxy`.
-3. Each generated member calls the target directly and invokes the shared checking pipeline with typed arguments (no `object[]` on the hot path when no clause needs boxed arguments).
-4. Clause translation: clauses of `Dbc.Def` calls the generator can see are emitted as C# methods (`Result`, `OldValue`, quantifiers, placeholders translated); clauses it can't translate keep the expression-tree path. Run-time validation still runs once per interface.
-5. A project property `ContractCheckGenerateProxies` (default `true`) turns the generator off; an MSBuild warning explains when an interface can't be generated (e.g. inaccessible).
-6. Failure messages, `ContractFailed` events, checking levels and async behaviour are identical on both paths.
+1. An incremental source generator emits one `sealed` proxy class per contract interface. Which interfaces: open question 1; the recommendation is every contract interface declared in the compilation (marked `[ContractClass]` or named by a `[ContractClassFor]`), plus the closed interface types used as `Dbc.Make<T>` type arguments. The finished feature covers inherited members, properties, indexers, events, default interface members, generic interfaces and methods, `ref`/`out`/`in` parameters and async members.
+2. Generated proxies register themselves through a `[ModuleInitializer]` in a factory table. `Dbc.Make<T>`, `Dbc.Make(Type, object)` and `AddContractChecks` use the generated factory when present, otherwise `DispatchProxy`. When two assemblies generate a proxy for one interface, the first registration wins.
+3. Wrapping a proxy of `T` again returns it unchanged, whichever path made it.
+4. Each generated member calls the target directly and runs the shared checking pipeline, including the target's `[ContractInvariantMethod]`s. Final state: typed arguments, no `object[]` when no clause needs boxed arguments.
+5. Clause translation: clauses of `Dbc.Def` calls the generator can see are emitted as C# methods (`Result`, `OldValue`, quantifiers, placeholders translated) with their source text; clauses it can't translate keep the expression-tree path. Run-time validation still runs once per interface.
+6. A project property `ContractCheckGenerateProxies` (default `true`) turns the generator off. It must also reach projects that get ContractCheck transitively, as the analyzer does, so the package needs a `buildTransitive` file that makes the property visible to the compiler.
+7. A diagnostic (next free ID: CCK0012) explains when an interface can't be generated, e.g. because it is inaccessible.
+8. Failure messages, `ContractFailed` events, checking levels and async behaviour are identical on both paths.
+
+**First slice.** Non-generic interfaces, accessible from generated code, whose members (inherited ones and default implementations included) are non-generic methods with by-value parameters and returns, and properties. Async members count as such methods. Everything else (generic interfaces or methods, `ref`/`out`/`in`, indexers, events, `ref struct` or pointer types, static abstract members) falls back to `DispatchProxy` for the whole interface. The slice covers requirements 1–3, 6 and 8 for these interfaces; the target is called directly, but checks still use the boxed argument array and compiled expression trees.
 
 ## 8. Non-Functional Requirements
 
@@ -62,32 +73,44 @@
 
 ## 9. UX / UI Notes
 
-- No new user-facing API beyond the opt-out property; generated sources visible under Analyzers in the IDE.
+- No new API for users to call beyond the opt-out property. Generated code lives in the user's assembly, so ContractCheck needs a small public support API for it (hidden from IntelliSense) that stays compatible across package versions; generated sources visible under Analyzers in the IDE.
 - Edge cases: interfaces from referenced assemblies (generate in the consuming compilation), internal interfaces (`InternalsVisibleTo` not needed when generated in the same assembly), generic interfaces (generic proxy class), explicit interface implementations, `ref struct` parameters (fall back to `DispatchProxy`).
 
 ## 10. Technical Notes
 
-- Proposed approach: build on the analyzer's `Dbc.Def` parsing; emit proxies with `IndentedTextWriter`/raw strings; share a typed `ContractInvoker` core (`Invoke<TResult>(…)` with a pre-bound member descriptor) used by both paths.
+- Proposed approach: a second generator in `ContractCheck.Analyzers`, next to `SmtLibGenerator`; build on the analyzer's `Dbc.Def` parsing; emit proxies with `IndentedTextWriter`/raw strings; share a typed `ContractInvoker` core (`Invoke<TResult>(…)` with a pre-bound member descriptor) used by both paths.
+- Members are implemented explicitly, so same-named members of several base interfaces and `new` members stay distinct.
+- Checked on 2026-12-26 with a throwaway app: the module initializer of an assembly that only declares the interface had run by the time `Make<T>` was entered, on CoreCLR 10 and under Native AOT.
 - Dependencies: Microsoft.CodeAnalysis.CSharp 4.8 (already used by the analyzer); BenchmarkDotNet (benchmarks project only).
 - Risks / unknowns: semantic drift between the two paths (mitigate: run the whole test suite twice, once with generated proxies disabled); translating expression trees to C# text faithfully (quantifiers, `OldValue` captures); size of generated code for large interfaces.
-- Open questions: generate only for `Dbc.Make<T>` call sites, or for every interface with contracts? Ship the generator in the `ContractCheck` package or separately?
+- Open questions (owner to decide before implementation):
+  1. **Generate for `Dbc.Make<T>` call sites only, or for every contract interface?** Recommended: every contract interface declared in the compilation, plus call sites. Call sites alone miss `AddContractChecks()` and `Dbc.Make(Type, …)`, which would silently stay on `DispatchProxy` and fail under AOT. Call sites are still needed for interfaces declared in assemblies built without the generator. Cost: some generated code for contract interfaces nobody proxies.
+  2. **Ship in the ContractCheck package or separately?** Recommended: in the ContractCheck package, in the existing analyzer assembly, as ADR 0006 and ADR 0017 did for the analyzer and `SmtLibGenerator`. Users get it with no setup, and the generator and the support API it calls always have the same version. Cost: a package update switches every user to generated proxies unless they set `ContractCheckGenerateProxies=false`.
 
 ## 11. Acceptance Criteria
 
 - [ ] AC1 A sample app with contracts publishes with `PublishAot=true` without AOT/trim warnings from ContractCheck and checks its contracts at run time.
-- [ ] AC2 The full test suite passes with generated proxies and again with `ContractCheckGenerateProxies=false`.
+- [ ] AC2 The full test suite passes with generated proxies and again with `ContractCheckGenerateProxies=false`; a test proves which path each run uses.
 - [ ] AC3 A benchmark shows a checked call on the generated path allocates nothing for a member with one precondition and is faster than the `DispatchProxy` path.
 - [ ] AC4 Interfaces the generator can't handle fall back to `DispatchProxy` with a diagnostic, never a build break.
 - [ ] AC5 README and ADR document the two proxy paths.
+- [ ] AC6 Interfaces of the first slice get a generated proxy, and `Dbc.Make<T>`, `Dbc.Make(Type, object)` and `AddContractChecks` use it.
+
+Expected after the first slice: AC2, AC5 and AC6 met; AC4 met except for the diagnostic; AC1 and AC3 open.
 
 ## 12. Testing / Verification
 
 - Manual test plan: publish the AOT sample; inspect generated sources in the IDE.
-- Automated test coverage: the existing suite on both paths; generator snapshot tests; benchmarks in CI (non-blocking).
+- Automated test coverage: the existing suite on both paths, both in CI (`ContractCheck.Tests` has to run the generator without the analyzers, because it defines invalid contracts on purpose); generator snapshot tests; benchmarks in CI (non-blocking).
 - Regression considerations: identical messages and events on both paths.
 
 ## 13. Rollout / Follow-up
 
+- Slices, one PR each:
+  1. Generated proxies for simple non-generic interfaces, fallback, opt-out, both paths tested (AC2, AC5, AC6).
+  2. Remaining member kinds and generic interfaces, diagnostic CCK0012 (AC4).
+  3. Typed arguments, clause translation, benchmark (AC3).
+  4. Trim and AOT annotations or replacements for the remaining reflection, AOT sample (AC1).
 - Rollout plan: behind the default-on property; one release with both paths before considering `DispatchProxy` deprecation for AOT apps.
 - Follow-up work: class proxies (generated subclasses overriding virtual members).
 
