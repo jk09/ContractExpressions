@@ -10,13 +10,18 @@ namespace ContractCheck;
 /// </summary>
 internal static class ContractInvoker
 {
-    public static object? Invoke(Type interfaceType, object target, MethodInfo method, object?[] arguments)
+    /// <param name="interfaceType">The proxied interface.</param>
+    /// <param name="target">The implementation.</param>
+    /// <param name="method">The called interface member.</param>
+    /// <param name="arguments">The arguments; <c>out</c> and <c>ref</c> values are written back to it.</param>
+    /// <param name="call">Calls the member directly (generated proxies); <see langword="null"/> calls it through reflection.</param>
+    public static object? Invoke(Type interfaceType, object target, MethodInfo method, object?[] arguments, Func<object, object?[], object?>? call = null)
     {
         MemberContracts contracts = MemberContracts.For(interfaceType, method);
         bool implementationInvariants = ImplementationInvariants.Apply(interfaceType, method, target.GetType());
         if (!contracts.HasChecks && !implementationInvariants)
         {
-            return method.Invoke(target, BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
+            return CallTarget(target, method, arguments, call);
         }
 
         var context = new InvocationContext(target, arguments);
@@ -26,7 +31,7 @@ internal static class ContractInvoker
         object? result;
         try
         {
-            result = method.Invoke(target, BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
+            result = CallTarget(target, method, arguments, call);
         }
         catch (Exception exception)
         {
@@ -50,6 +55,11 @@ internal static class ContractInvoker
 
         return AsyncContracts.Wrap(result, new AsyncCompletion(contracts, context, () => ImplementationInvariants.Check(target, interfaceType, method)));
     }
+
+    private static object? CallTarget(object target, MethodInfo method, object?[] arguments, Func<object, object?[], object?>? call) =>
+        call is not null
+            ? call(target, arguments)
+            : method.Invoke(target, BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
 
     /// <summary>Checks the interface invariants of a new proxy; failures report <see cref="ContractViolationException.CreationMethodName"/>.</summary>
     public static void CheckCreation(Type interfaceType, object target)

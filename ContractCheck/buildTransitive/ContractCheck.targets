@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- ContractCheck: ContractCheckGenerateProxies=false turns the proxy source generator off, so Dbc.Make uses DispatchProxy.
+       Separate from build/ContractCheck.targets because the generator also reaches projects that get the package transitively. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="ContractCheckGenerateProxies" />
+  </ItemGroup>
+
+</Project>

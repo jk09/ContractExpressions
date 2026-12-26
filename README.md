@@ -18,7 +18,7 @@ account.Withdraw(500);
 
 - **Familiar** – `Requires`, `Requires<TException>`, `Ensures`, `EnsuresOnThrow`, `Invariant`, `Result`, `OldValue`,
   `ForAll`, `Exists`, `Assert`, `Assume`, with the semantics of the original CodeContracts.
-- **Runtime only** – a `DispatchProxy` checks each call; contracts are expression trees, validated and compiled once.
+- **Runtime only** – a proxy, generated at compile time or by `DispatchProxy`, checks each call; contracts are expression trees, validated and compiled once.
 - **Checked while you type** – the package's Roslyn analyzer reports invalid contracts and `CONTRACTS_FULL` pitfalls.
 - **Async-aware** – postconditions of `Task` and `ValueTask` members are checked when the task completes.
 - **Tunable** – CodeContracts' checking levels, from `Full` down to `Preconditions` or `None`, set in runtimeconfig.
@@ -358,6 +358,10 @@ class); contracts never leak to sibling interfaces. A generic interface may have
   collapsed. Other calls print the condition from the expression tree, which reads close to the source.
 - **Listing contracts.** `Dbc.Clauses<IAccount>()` returns every clause that applies to an interface (`ContractClauseInfo`:
   interface, member, kind, exception type, `ContractText`, `ConditionText`), for docs or test generators.
+- **Proxies.** The package's source generator writes a proxy class for each contract interface of your project and each
+  interface you call `Dbc.Make<T>` with, if it is accessible and non-generic and has only properties and non-generic
+  methods without `ref`, `out` or `in` parameters. `Dbc.Make` uses `DispatchProxy` for all others; the checks are the same.
+  `<ContractCheckGenerateProxies>false</ContractCheckGenerateProxies>` in the project file turns the generator off.
 - **The target** is called with its exceptions and stack traces intact; members without contracts are forwarded.
 
 ## Checking levels
@@ -536,8 +540,8 @@ Copy the skill folder (and the ContractCheck projects or packages) into your rep
 
 - **Interfaces only.** `Dbc.Make` creates interface proxies; classes, static members and constructors can't carry
   contracts (constructor rules become invariants, which `Dbc.Make` checks). Calls that bypass the proxy aren't checked.
-- **Reflection-based.** `DispatchProxy` generates code at run time, so Native AOT is not supported; each checked call
-  costs a reflection dispatch plus the compiled clauses. Source-generated proxies are planned
+- **No Native AOT yet.** Contract classes are loaded by reflection and clauses are compiled at run time, also with
+  generated proxies. Where `Dbc.Make` falls back to `DispatchProxy`, each checked call also costs a reflection dispatch
   ([spec](https://github.com/jk09/ContractExpressions/blob/main/docs/specs/quartz-willow-x7kgtw.md)).
 - **Process-wide checking level.** One level for all proxies; `[ContractOption]` switches single interfaces or
   members off.
@@ -574,7 +578,7 @@ ContractCheck replaces both earlier projects of this repository. Rename the name
 | `ContractCheck/` | The library; `Features/Definitions`, `Features/Enforcement`, `Features/Failures`, `Features/Loops` ([index](https://github.com/jk09/ContractExpressions/blob/main/docs/features.md)) |
 | `ContractCheck.FsCheck/` | `DbcPropertyTest` for FsCheck |
 | `ContractCheck.DependencyInjection/` | `AddContractChecks` for Microsoft.Extensions.DependencyInjection |
-| `ContractCheck.Analyzers/`, `ContractCheck.CodeFixes/` | The Roslyn analyzer and its code fix, packed into the ContractCheck package |
+| `ContractCheck.Analyzers/`, `ContractCheck.CodeFixes/` | The Roslyn analyzer, the source generators and the code fix, packed into the ContractCheck package |
 | `ContractCheck.Samples/` | The CodeContracts and ContractExpressions4 demo programs, ported to ContractCheck |
 | `ContractCheck.Tests/` | xUnit v3 suite: the API, the analyzer, the legacy test ports, both former projects' suites |
 | `ContractCheck.Samples.PropertyTests/` | Property tests of the samples, created by the skill's init script |
@@ -591,6 +595,7 @@ git submodule update --init                                     # optional: the 
 dotnet build ContractExpressions.sln
 dotnet test ContractExpressions.sln                             # tests on .NET 10
 dotnet test ContractExpressions.sln -p:TestAllFrameworks=true   # on .NET 8, 9 and 10 (needs those runtimes), as CI does
+dotnet test ContractExpressions.sln -p:ContractCheckGenerateProxies=false   # with DispatchProxy only, as CI also does
 ```
 
 [CI](https://github.com/jk09/ContractExpressions/blob/main/.github/workflows/ci.yml) builds and tests every pull request in Debug and Release on .NET 8, 9 and 10 and packs the

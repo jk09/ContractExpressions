@@ -1,4 +1,5 @@
 using System.Reflection;
+using ContractCheck.CompilerServices;
 
 namespace ContractCheck;
 
@@ -11,7 +12,8 @@ public static partial class Dbc
     /// <remarks>
     /// Runs the <see cref="System.Diagnostics.Contracts.ContractClassAttribute">contract classes</see> of the interfaces once,
     /// then checks the interface invariants of <paramref name="target"/> before returning. Wrapping a ContractCheck proxy
-    /// of <typeparamref name="T"/> again returns it unchanged.
+    /// of <typeparamref name="T"/> again returns it unchanged. The proxy is the class the ContractCheck source generator emitted
+    /// for <typeparamref name="T"/>, or a <see cref="DispatchProxy"/> where there is none; both check the same.
     /// </remarks>
     /// <typeparam name="T">The contract interface.</typeparam>
     /// <param name="target">The implementation to check.</param>
@@ -31,7 +33,7 @@ public static partial class Dbc
             throw new ArgumentException($"Dbc.Make needs an interface type, but {TypeNames.Format(interfaceType)} is not an interface.");
         }
 
-        if (target is ContractAwareProxy<T>)
+        if (target is ContractAwareProxy<T> or GeneratedProxy<T>)
         {
             return target;
         }
@@ -40,6 +42,11 @@ public static partial class Dbc
         ImplementationInvariants.Validate(target.GetType());
         ContractInvoker.CheckCreation(interfaceType, target);
         ImplementationInvariants.CheckCreation(interfaceType, target);
+
+        if (GeneratedProxies.Find<T>() is { } create)
+        {
+            return create(target);
+        }
 
         T proxy = DispatchProxy.Create<T, ContractAwareProxy<T>>();
         ((ContractAwareProxy<T>)(object)proxy).Initialize(target);
