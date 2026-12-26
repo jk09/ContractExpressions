@@ -174,6 +174,9 @@
 - **Script names.**
   - Interfaces use an identifier made from the type name, e.g. `INonNullStack_T`.
   - Loops use `Loop_<Type>_<Method>_L<line>`, so a loop's name changes when lines above it move.
+- **Import order (2026-12-26).** With the package installed, `ContractCheckEmitSmtLib=true` failed the build (MSB5029):
+  NuGet imports `ContractCheck.targets` after the SDK has derived `CompilerGeneratedFilesOutputPath`. The targets file now
+  sets that path itself. The samples import the file at the same point as NuGet, and CI emits their scripts.
 - **Tests.**
   - Snapshot tests replace the source line numbers before comparing.
   - An extra z3 test checks that contradictory postconditions answer `unsat` for query 2.

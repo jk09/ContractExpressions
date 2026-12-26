@@ -53,6 +53,12 @@ jobs:
       - name: Pack
         run: dotnet pack ContractExpressions.sln -c ${{ matrix.configuration }} --no-build -p:TestAllFrameworks=true -o artifacts
 
+      # The samples import build/ContractCheck.targets where NuGet does for a package reference.
+      - name: Emit the samples' SMT-LIB scripts
+        run: |
+          dotnet build ContractCheck.Samples -c ${{ matrix.configuration }} --no-incremental -p:ContractCheckEmitSmtLib=true
+          ls ContractCheck.Samples/obj/${{ matrix.configuration }}/net10.0/smt/*.smt2
+
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:

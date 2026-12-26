@@ -1,6 +1,10 @@
 # ContractCheck.FsCheck
 
-[FsCheck](https://fscheck.github.io/FsCheck/) property-based testing for [ContractCheck](../README.md): the contracts of an interface become the test oracle, so a property only has to say *which call to make* – the proxy checks the result.
+[FsCheck](https://fscheck.github.io/FsCheck/) property-based testing for [ContractCheck](https://github.com/jk09/ContractExpressions#readme): the contracts of an interface become the test oracle, so a property only has to say *which call to make* – the proxy checks the result.
+
+```
+dotnet add package ContractCheck.FsCheck
+```
 
 ```csharp
 using ContractCheck;

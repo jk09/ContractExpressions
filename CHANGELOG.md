@@ -1,0 +1,39 @@
+# Changelog
+
+Changes to the `ContractCheck`, `ContractCheck.DependencyInjection` and `ContractCheck.FsCheck` packages, which share one
+version. Versions follow [Semantic Versioning](https://semver.org/); while the major version is 0, a minor version may
+break the API.
+
+## 0.1.0
+
+The first release on nuget.org. Targets .NET 8, 9 and 10.
+
+### ContractCheck
+
+- **Interface contracts.** `Dbc.Def` and `Dbc.DefSetter` define preconditions, postconditions and invariants with the
+  `System.Diagnostics.Contracts` API, and `Dbc.Make<T>` returns a proxy that checks them on every call. Supported:
+  `Requires`, `Requires<TException>`, `Ensures`, `EnsuresOnThrow`, `Invariant`, `Assert`, `Assume`, `Result`, `OldValue`,
+  `ValueAtReturn`, `ForAll` and `Exists`; async members; generic and inherited interfaces; `out` and `ref` parameters
+  through `Dbc.Out<T>` and `Dbc.Ref<T>`.
+- **Implementation invariants.** Proxies also run the target's `[ContractInvariantMethod]`s.
+- **Contracts in method bodies.** `Dbc.Requires`, `Ensures`, `Ensuring`, `Assert`, `Assume` and `Invariant`, and loop
+  invariants and variants with `Dbc.Loop`.
+- **Failures.** `Contract.ContractFailed` is raised, then `ContractViolationException` is thrown with the clause as written.
+- **Checking levels.** `Full`, `PreAndPost`, `Preconditions`, `ReleaseRequires` or `None`, in code or runtimeconfig.
+- **Analyzer.** Rules CCK0001–CCK0011, with a code fix for CCK0006. Needs the .NET 8 SDK or newer.
+- **SMT-LIB.** Contracts marked `[DecidableContracts]` are translated to SMT-LIB 2.6 scripts;
+  `-p:ContractCheckEmitSmtLib=true` writes them to files.
+
+### ContractCheck.DependencyInjection
+
+- `services.AddContractChecks<T>()` and `services.AddContractChecks()` wrap existing registrations in checking proxies.
+
+### ContractCheck.FsCheck
+
+- `DbcPropertyTest.Check`, `CheckAsync`, `CheckSequence`, `CheckSequenceAsync` and `CheckCalls` turn contracts into FsCheck 3
+  properties.
+
+### Known limitations
+
+- Only interfaces can be proxied, and Native AOT is not supported. See
+  [Limitations](https://github.com/jk09/ContractExpressions#limitations).

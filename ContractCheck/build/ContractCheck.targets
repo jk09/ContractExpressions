@@ -5,6 +5,8 @@
        Analyzers can't write files, so the compiler emits the generated sources and this target extracts the scripts. -->
   <PropertyGroup Condition="'$(ContractCheckEmitSmtLib)' == 'true'">
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- NuGet imports this file after the SDK derived the path from EmitCompilerGeneratedFiles, so derive it here (same default). -->
+    <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == '' and '$(IntermediateOutputPath)' != ''">$(IntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
   <UsingTask TaskName="ContractCheckExtractSmtLib" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">

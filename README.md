@@ -70,9 +70,12 @@ dotnet add package ContractCheck.DependencyInjection    # optional: AddContractC
 dotnet add package ContractCheck.FsCheck                # test projects: property-based tests
 ```
 
-Until the first release is on nuget.org, reference the projects of this repository instead
-(`dotnet add reference path/to/ContractCheck/ContractCheck.csproj`, and for the analyzer a reference to
-`ContractCheck.Analyzers.csproj` with `OutputItemType="Analyzer" ReferenceOutputAssembly="false"`).
+All packages of a release share one version; the [changelog](https://github.com/jk09/ContractExpressions/blob/main/CHANGELOG.md) lists what changed. The analyzer comes
+with `ContractCheck`, also when only one of the other two is installed.
+
+To use a local clone instead, reference its projects (`dotnet add reference path/to/ContractCheck/ContractCheck.csproj`,
+and for the analyzer a reference to `ContractCheck.Analyzers.csproj` with
+`OutputItemType="Analyzer" ReferenceOutputAssembly="false"`).
 
 ### Define the contract of an interface
 
@@ -457,7 +460,7 @@ services.AddContractChecks<IAccount>();   // or services.AddContractChecks(): ev
 ```
 
 Lifetimes and keys stay; type, factory, instance and keyed registrations are wrapped, and the container still disposes
-each implementation exactly once. Details in the [package README](ContractCheck.DependencyInjection/README.md).
+each implementation exactly once. Details in the [package README](https://github.com/jk09/ContractExpressions/blob/main/ContractCheck.DependencyInjection/README.md).
 
 ## Coverage of System.Diagnostics.Contracts
 
@@ -510,12 +513,12 @@ public Property Any_calls_keep_the_contracts() =>
   with arguments from FsCheck, shrunk to a call log such as `[Credit(Infinity), Debit(Infinity)]`. `CallOptions` adds
   generators (`ArbMap`), documented exceptions (`ExpectedExceptions`) and exclusions (`Exclude`).
 
-[`ContractCheck.Samples.PropertyTests`](ContractCheck.Samples.PropertyTests) shows generators, sequences, async members,
+[`ContractCheck.Samples.PropertyTests`](https://github.com/jk09/ContractExpressions/tree/main/ContractCheck.Samples.PropertyTests) shows generators, sequences, async members,
 and four contract defects in the sample programs that the properties find.
 
 ## Claude Code skill: infer contracts, verify them with property tests
 
-[`.claude/skills/dbc-property-tests`](.claude/skills/dbc-property-tests/SKILL.md) is a [Claude Code](https://claude.com/claude-code)
+[`.claude/skills/dbc-property-tests`](https://github.com/jk09/ContractExpressions/blob/main/.claude/skills/dbc-property-tests/SKILL.md) is a [Claude Code](https://claude.com/claude-code)
 skill for coding tasks. For the code changed in a task it
 
 1. creates (once) a separate `<Project>.PropertyTests` project with xUnit v3, FsCheck and ContractCheck –
@@ -535,7 +538,7 @@ Copy the skill folder (and the ContractCheck projects or packages) into your rep
   contracts (constructor rules become invariants, which `Dbc.Make` checks). Calls that bypass the proxy aren't checked.
 - **Reflection-based.** `DispatchProxy` generates code at run time, so Native AOT is not supported; each checked call
   costs a reflection dispatch plus the compiled clauses. Source-generated proxies are planned
-  ([spec](docs/specs/quartz-willow-x7kgtw.md)).
+  ([spec](https://github.com/jk09/ContractExpressions/blob/main/docs/specs/quartz-willow-x7kgtw.md)).
 - **Process-wide checking level.** One level for all proxies; `[ContractOption]` switches single interfaces or
   members off.
 - **One `Dbc.Def` contract per interface, not per implementation.** It describes what every implementation shares.
@@ -547,7 +550,7 @@ Copy the skill folder (and the ContractCheck projects or packages) into your rep
 ContractCheck replaces both earlier projects of this repository. Rename the namespace (`ContractExpressions` /
 `ContractExpressions4` → `ContractCheck`, `ContractExpressions4.Check` → `ContractCheck.FsCheck`); `Dbc.Def` and
 `Dbc.Make` keep their shape. Behaviour changes, decided with CodeContracts as the tie-breaker
-([spec](docs/specs/amber-harbor-v9p6ri.md), [ADRs](docs/adr)):
+([spec](https://github.com/jk09/ContractExpressions/blob/main/docs/specs/amber-harbor-v9p6ri.md), [ADRs](https://github.com/jk09/ContractExpressions/tree/main/docs/adr)):
 
 | # | Topic | Now |
 |---|---|---|
@@ -568,7 +571,7 @@ ContractCheck replaces both earlier projects of this repository. Rename the name
 
 | Path | Contents |
 |---|---|
-| `ContractCheck/` | The library; `Features/Definitions`, `Features/Enforcement`, `Features/Failures`, `Features/Loops` ([index](docs/features.md)) |
+| `ContractCheck/` | The library; `Features/Definitions`, `Features/Enforcement`, `Features/Failures`, `Features/Loops` ([index](https://github.com/jk09/ContractExpressions/blob/main/docs/features.md)) |
 | `ContractCheck.FsCheck/` | `DbcPropertyTest` for FsCheck |
 | `ContractCheck.DependencyInjection/` | `AddContractChecks` for Microsoft.Extensions.DependencyInjection |
 | `ContractCheck.Analyzers/`, `ContractCheck.CodeFixes/` | The Roslyn analyzer and its code fix, packed into the ContractCheck package |
@@ -590,18 +593,22 @@ dotnet test ContractExpressions.sln                             # tests on .NET 
 dotnet test ContractExpressions.sln -p:TestAllFrameworks=true   # on .NET 8, 9 and 10 (needs those runtimes), as CI does
 ```
 
-[CI](.github/workflows/ci.yml) builds and tests every pull request in Debug and Release on .NET 8, 9 and 10 and packs the
+[CI](https://github.com/jk09/ContractExpressions/blob/main/.github/workflows/ci.yml) builds and tests every pull request in Debug and Release on .NET 8, 9 and 10 and packs the
 packages. Pushing a tag `vX.Y.Z` publishes `ContractCheck`, `ContractCheck.FsCheck` and
-`ContractCheck.DependencyInjection` X.Y.Z to nuget.org ([release workflow](.github/workflows/release.yml), repository
-secret `NUGET_API_KEY`).
+`ContractCheck.DependencyInjection` X.Y.Z to nuget.org ([release workflow](https://github.com/jk09/ContractExpressions/blob/main/.github/workflows/release.yml), repository
+secret `NUGET_API_KEY`). Before tagging, move the rules in `AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`
+under the new version and give the version a section in the changelog.
+
+This README is also the nuget.org page of `ContractCheck`, which doesn't resolve relative links: link repository files
+with their full GitHub URL.
 
 ## Contributing
 
-Issues and pull requests are welcome. Non-trivial changes start with a spec in [`docs/specs`](docs/specs); design
-decisions are recorded as ADRs in [`docs/adr`](docs/adr); every public behaviour has a test in `ContractCheck.Tests`.
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/). See [`CLAUDE.md`](CLAUDE.md) for the
+Issues and pull requests are welcome. Non-trivial changes start with a spec in [`docs/specs`](https://github.com/jk09/ContractExpressions/tree/main/docs/specs); design
+decisions are recorded as ADRs in [`docs/adr`](https://github.com/jk09/ContractExpressions/tree/main/docs/adr); every public behaviour has a test in `ContractCheck.Tests`.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). See [`CLAUDE.md`](https://github.com/jk09/ContractExpressions/blob/main/CLAUDE.md) for the
 workflow the repository's agents follow.
 
 ## License
 
-[MIT](LICENSE) © jk09
+[MIT](https://github.com/jk09/ContractExpressions/blob/main/LICENSE) © jk09

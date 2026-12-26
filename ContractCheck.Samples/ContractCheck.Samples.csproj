@@ -14,7 +14,10 @@
     <ProjectReference Include="..\ContractCheck.Analyzers\ContractCheck.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- In a package reference this comes from build/ContractCheck.targets automatically: dotnet build -p:ContractCheckEmitSmtLib=true. -->
-  <Import Project="..\ContractCheck\build\ContractCheck.targets" />
+  <!-- In a package reference this comes from build/ContractCheck.targets automatically: dotnet build -p:ContractCheckEmitSmtLib=true.
+       Imported after the SDK's targets, at the point where NuGet imports a package's build targets. -->
+  <PropertyGroup>
+    <CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)..\ContractCheck\build\ContractCheck.targets</CustomAfterMicrosoftCommonTargets>
+  </PropertyGroup>
 
 </Project>

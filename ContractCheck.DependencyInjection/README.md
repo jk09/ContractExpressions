@@ -1,6 +1,10 @@
 # ContractCheck.DependencyInjection
 
-[Microsoft.Extensions.DependencyInjection](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection) integration for [ContractCheck](../README.md): resolved services are `Dbc.Make` proxies that check their contracts.
+[Microsoft.Extensions.DependencyInjection](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection) integration for [ContractCheck](https://github.com/jk09/ContractExpressions#readme): resolved services are `Dbc.Make` proxies that check their contracts.
+
+```
+dotnet add package ContractCheck.DependencyInjection
+```
 
 ```csharp
 services.AddScoped<IAccount, Account>();
