@@ -4,6 +4,15 @@ Changes to the `ContractCheck`, `ContractCheck.DependencyInjection` and `Contrac
 version. Versions follow [Semantic Versioning](https://semver.org/); while the major version is 0, a minor version may
 break the API.
 
+## Unreleased
+
+### ContractCheck
+
+- **Generated proxies.** A source generator in the package emits a proxy class for each contract interface and each
+  interface used with `Dbc.Make<T>`, if it is non-generic and has only properties and non-generic methods without `ref`,
+  `out` or `in`. `Dbc.Make` uses it instead of `DispatchProxy`, with the same checks, and calls the target without
+  reflection. `<ContractCheckGenerateProxies>false</ContractCheckGenerateProxies>` turns the generator off.
+
 ## 0.1.0
 
 The first release on nuget.org. Targets .NET 8, 9 and 10.

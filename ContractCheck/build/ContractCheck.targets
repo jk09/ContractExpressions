@@ -1,5 +1,7 @@
 <Project>
 
+  <Import Project="$(MSBuildThisFileDirectory)..\buildTransitive\ContractCheck.targets" />
+
   <!-- ContractCheck: with ContractCheckEmitSmtLib=true, writes the SMT-LIB scripts that the ContractCheck generator
        makes for [DecidableContracts] clauses to $(ContractCheckSmtLibOutputPath) (default: obj/<config>/<tfm>/smt/).
        Analyzers can't write files, so the compiler emits the generated sources and this target extracts the scripts. -->

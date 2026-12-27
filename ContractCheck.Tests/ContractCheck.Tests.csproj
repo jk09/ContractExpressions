@@ -5,6 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- These tests define invalid contracts on purpose (Analyzers/ runs the analyzers on snippets); the analyzer assembly is here for its proxy generator. -->
+    <NoWarn>$(NoWarn);CCK0001;CCK0002;CCK0003;CCK0004;CCK0005;CCK0006;CCK0007;CCK0008;CCK0009;CCK0010;CCK0011</NoWarn>
+    <!-- The suite runs on both proxy paths: dotnet test -p:ContractCheckGenerateProxies=false uses DispatchProxy only. -->
+    <DefineConstants Condition="'$(ContractCheckGenerateProxies)' == 'false'">$(DefineConstants);DISPATCH_PROXIES_ONLY</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,9 +34,12 @@
     <ProjectReference Include="..\ContractCheck.FsCheck\ContractCheck.FsCheck.csproj" />
     <ProjectReference Include="..\ContractCheck.Samples\ContractCheck.Samples.csproj" />
     <ProjectReference Include="..\ContractCheck.DependencyInjection\ContractCheck.DependencyInjection.csproj" />
-    <!-- Referenced as libraries, not as analyzers: these tests define invalid contracts on purpose (Analyzers/ runs the analyzers on snippets). -->
-    <ProjectReference Include="..\ContractCheck.Analyzers\ContractCheck.Analyzers.csproj" />
+    <!-- Both a library the tests call and the source generator of this project. -->
+    <ProjectReference Include="..\ContractCheck.Analyzers\ContractCheck.Analyzers.csproj" OutputItemType="Analyzer" />
     <ProjectReference Include="..\ContractCheck.CodeFixes\ContractCheck.CodeFixes.csproj" />
   </ItemGroup>
+
+  <!-- In a package reference this comes from buildTransitive/ContractCheck.targets automatically. -->
+  <Import Project="..\ContractCheck\buildTransitive\ContractCheck.targets" />
 
 </Project>
