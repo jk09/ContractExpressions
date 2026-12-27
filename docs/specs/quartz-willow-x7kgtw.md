@@ -6,7 +6,7 @@
 | --- | --- |
 | **Feature name** | Source-generated contract proxies |
 | **Spec ID** | quartz-willow-x7kgtw |
-| **Status** | Active |
+| **Status** | Draft <!-- slice 1 is merged; paused so that summit-ledger-k7p2qw is the one active spec --> |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |

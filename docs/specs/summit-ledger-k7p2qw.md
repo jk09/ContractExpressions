@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Verification conditions (VCs) for `[DecidableContracts]` implementations |
 | **Spec ID** | summit-ledger-k7p2qw |
-| **Status** | Draft |
+| **Status** | Active |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-26 21:00 +00:00 |
-| **Last updated** | 2026-12-26 21:10 +00:00 |
+| **Last updated** | 2026-12-27 12:55 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (VC generation, docs); `ContractCheck.Analyzers` (`SmtTranslator` gains a state-aware mode, new `SymbolicExecutor`/`VcBuilder`, `SmtLibGenerator` emits `Verify_*` scripts); `ContractCheck.Samples` (new `Verified/Wallet` sample) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | harbor-quill-r6n2vx and ADR 0017 (SMT-LIB scripts), whose follow-up list includes "verification conditions for implementations"; ember-trellis-p3w9qd (loop clauses); design doc §2.3–2.5 (Hoare logic, weakest preconditions, loop rule) and §10.1 (deductive verifiers) |
@@ -146,8 +146,8 @@
 
 ## 11. Acceptance Criteria
 
-- [ ] No `Verify_*` script is generated for classes without `[DecidableContracts]`, or for classes whose interfaces have no opted-in contract.
-- [ ] For a correct implementation, every VC answers `unsat` in z3. The implementation covers:
+- [x] No `Verify_*` script is generated for classes without `[DecidableContracts]`, or for classes whose interfaces have no opted-in contract.
+- [x] For a correct implementation, every VC answers `unsat` in z3. The implementation covers:
   - field updates;
   - `if`/`else` with an early `return`;
   - a `throw` checked against `EnsuresOnThrow`;
@@ -155,20 +155,20 @@
   - expression-bodied getters;
   - a `[ContractInvariantMethod]`;
   - a `Dbc.Loop` while-loop and a `Run` chain.
-- [ ] For deliberately wrong implementations, z3 answers `sat` on the right query:
+- [x] For deliberately wrong implementations, z3 answers `sat` on the right query:
   - a postcondition broken on one branch;
   - a broken invariant;
   - a missing callee precondition;
   - an invariant broken at a call on `this`, and at a `throw`;
   - a non-preserved loop invariant;
   - a non-decreasing variant.
-- [ ] Unsupported constructs, such as a `for` loop without `Dbc.Loop`, `try`, or an impure call on another object, make the member `; not verified` with the reason, and produce no queries for it.
-- [ ] A member whose postcondition is outside the fragment is `; not verified`, not verified against the remaining clauses.
-- [ ] Constructors of a verified class are listed as not verified.
-- [ ] The expected exact text is produced for one small verified member.
-- [ ] The `Verified/Wallet` sample is marked `[DecidableContracts]`. `dotnet build ContractCheck.Samples -p:ContractCheckEmitSmtLib=true` writes `Verify_Wallet.smt2`, z3 answers `unsat` for every query in it (also in CI), and the sample has a runtime test.
-- [ ] The NonNullStack sample isn't opted in to verification, because it writes arrays (documented as an example of what's out of scope).
-- [ ] Feature README, README, `CHANGELOG.md`, spec and ADR (next free number) are updated. `dotnet build` and `dotnet test` pass.
+- [x] Unsupported constructs, such as a `for` loop without `Dbc.Loop`, `try`, or an impure call on another object, make the member `; not verified` with the reason, and produce no queries for it.
+- [x] A member whose postcondition is outside the fragment is `; not verified`, not verified against the remaining clauses.
+- [x] Constructors of a verified class are listed as not verified.
+- [x] The expected exact text is produced for one small verified member.
+- [x] The `Verified/Wallet` sample is marked `[DecidableContracts]`. `dotnet build ContractCheck.Samples -p:ContractCheckEmitSmtLib=true` writes `Verify_Wallet.smt2`, z3 answers `unsat` for every query in it (also in CI), and the sample has a runtime test.
+- [x] The NonNullStack sample isn't opted in to verification, because it writes arrays (documented as an example of what's out of scope).
+- [x] Feature README, README, `CHANGELOG.md`, spec and ADR (next free number) are updated. `dotnet build` and `dotnet test` pass.
 
 ## 12. Testing / Verification
 
@@ -188,4 +188,9 @@
 
 ## 14. Changes during implementation
 
-None yet.
+- Hypotheses are asserted once per member, before the queries that may use them and guarded by the path they hold on, instead of again in each query. This keeps scripts linear in the body.
+- Conditions that can't fail because the object's state didn't change (invariants at the exit of a getter) get no query. A member with no obligations says `nothing to prove`.
+- `VcBuilder` only collects and renders; the obligations are created in `SymbolicExecutor`. `ContractIndex` and `VerifiedClass` find the contracts and the class's state, and `ImplementationVerifier` writes the script.
+- Loop rule: the class invariants aren't added to a loop's invariants. A loop that calls members of `this` has to state the ones it needs, as `Wallet.DepositCoins` does.
+- Also not verified, with the reason: async and generic members, `ref`/`out`/`in` parameters, events, a getter or `[Pure]` member that changes state, and a contract member with preconditions called inside a larger expression.
+- Also rejected, because the uninterpreted-function view would be wrong for them: delegate calls, user-defined operators and `Equals`, boxing, and reads such as `DateTime.Now` that differ within one state.

@@ -454,6 +454,33 @@ z3 obj/Debug/net10.0/smt/INonNullStack_T.smt2          # one sat per query; unsa
 
 The scripts are also compiled into the assembly as `ContractCheck.Generated.SmtLib.Scripts` (name → text).
 
+#### Verifying an implementation
+
+Mark the implementing class `[DecidableContracts]` too, and the generator writes `Verify_<Class>.smt2`, with one query for
+everything the contract obliges its members to do: postconditions, interface invariants and `[ContractInvariantMethod]`
+conditions at every exit, `EnsuresOnThrow` at every `throw`, preconditions of the members it calls, inline `Dbc` checks,
+and the invariants and variant of `Dbc.Loop` loops.
+
+```csharp
+[DecidableContracts]
+public sealed class Wallet : IWallet { /* ... */ }     // ContractCheck.Samples/Verified
+```
+
+```
+dotnet build -p:ContractCheckEmitSmtLib=true
+z3 obj/Debug/net10.0/smt/Verify_Wallet.smt2            # unsat = always holds; sat = it can fail
+```
+
+The comment above a query names the clause, the exit and the branches taken; put `(get-model)` after its `(check-sat)` to
+see a counterexample. A `sat` can also mean that a loop invariant or a callee's contract says too little, because that is
+all the proof knows after the loop or the call.
+
+Bodies may use locals, assignments to locals and to fields and auto-properties of `this`, `if`/`else`, `return`,
+`throw new E(...)`, calls to pure members and to contract members of `this`, inline `Dbc` checks, and `Dbc.Loop` loops
+(`while` with `Start()` and `Step()`, or a `Run()` chain). A member that uses anything else, such as `try`, array writes
+or a loop without a contract, is listed as `; not verified` with the reason. Not checked: constructors, integer overflow,
+and exceptions the code doesn't throw itself, such as null dereferences.
+
 ## Dependency injection
 
 `ContractCheck.DependencyInjection` wraps existing Microsoft.Extensions.DependencyInjection registrations in proxies:

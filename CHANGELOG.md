@@ -12,6 +12,9 @@ break the API.
   interface used with `Dbc.Make<T>`, if it is non-generic and has only properties and non-generic methods without `ref`,
   `out` or `in`. `Dbc.Make` uses it instead of `DispatchProxy`, with the same checks, and calls the target without
   reflection. `<ContractCheckGenerateProxies>false</ContractCheckGenerateProxies>` turns the generator off.
+- **Verification conditions.** A class marked `[DecidableContracts]` that implements an interface with decidable contracts
+  gets an SMT-LIB script, `Verify_<Class>`, that asks a solver such as Z3 whether its members can break their contracts,
+  the invariants, a callee's precondition or a loop invariant. Members with unsupported code are listed as not verified.
 
 ## 0.1.0
 

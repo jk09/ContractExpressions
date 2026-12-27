@@ -59,6 +59,12 @@ jobs:
           dotnet build ContractCheck.Samples -c ${{ matrix.configuration }} --no-incremental -p:ContractCheckEmitSmtLib=true
           ls ContractCheck.Samples/obj/${{ matrix.configuration }}/net10.0/smt/*.smt2
 
+      - name: Verify the Wallet sample with z3 (every answer must be unsat)
+        run: |
+          z3 ContractCheck.Samples/obj/${{ matrix.configuration }}/net10.0/smt/Verify_Wallet.smt2 | tee answers.txt
+          test -s answers.txt
+          ! grep -vx unsat answers.txt
+
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:

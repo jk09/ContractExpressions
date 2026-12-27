@@ -20,10 +20,17 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
     public const string Distinct = "D";
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.MinimallyQualifiedFormat;
+    private static readonly SymbolDisplayFormat PlainTypeFormat = TypeFormat.RemoveMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     private readonly List<string> declarations = new();
     private readonly HashSet<string> declared = new(StringComparer.Ordinal);
     private readonly Dictionary<ISymbol, string> bound = new(SymbolEqualityComparer.Default);
+
+    /// <summary>
+    /// How parameters, locals and the members of the receiver are read when a method body or a clause about one of its states
+    /// is translated. Without one, they are constants and uninterpreted functions, with an <c>old</c> twin for entry values.
+    /// </summary>
+    public ISmtEnvironment? Environment { get; set; }
 
     /// <summary>The tagged declarations collected so far, in order of first use.</summary>
     public IReadOnlyList<string> Declarations => declarations;
@@ -44,24 +51,29 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
             case IParenthesizedOperation parenthesized:
                 return T(parenthesized.Operand, old);
             case IConversionOperation conversion:
+                Environment?.Check(conversion);
                 return Convert(T(conversion.Operand, old), conversion.Operand.Type, conversion.Type);
             case IParameterReferenceOperation parameter:
                 return Parameter(parameter.Parameter);
             case ILocalReferenceOperation local:
-                return Const(Quote(local.Local.Name), SortOf(local.Type), Global);
+                return Environment is { } locals ? locals.Local(local) : Const(Quote(local.Local.Name), SortOf(local.Type), Global);
             case IInstanceReferenceOperation instance:
-                return Const("this", SortOf(instance.Type), Global);
+                return Environment is { } receiver ? receiver.This(instance) : Const("this", SortOf(instance.Type), Global);
+            case IFieldReferenceOperation or IPropertyReferenceOperation or IInvocationOperation when Environment?.Member(operation, old) is { } member:
+                return member;
             case IFieldReferenceOperation field:
-                return Apply(old, $"{Owner(field.Field, field.Instance)}.{field.Field.Name}", field.Instance, Array.Empty<IOperation>(), field.Type);
+                return Apply(old, StabilityOf(field.Field), $"{Owner(field.Field, field.Instance)}.{field.Field.Name}", field.Instance, Array.Empty<IOperation>(), field.Type);
             case IPropertyReferenceOperation property:
+                Environment?.Check(property);
                 return Apply(
                     old,
+                    StabilityOf(property.Property),
                     $"{Owner(property.Property, property.Instance)}.{(property.Property.IsIndexer ? "this[]" : property.Property.Name)}",
                     property.Instance,
                     property.Arguments.Select(static a => a.Value).ToArray(),
                     property.Type);
             case IArrayElementReferenceOperation element:
-                return Apply(old, $"{Display(element.ArrayReference.Type)}.[]", element.ArrayReference, element.Indices.ToArray(), element.Type);
+                return Apply(old, Stability.Memory, $"{Display(element.ArrayReference.Type)}.[]", element.ArrayReference, element.Indices.ToArray(), element.Type);
             case IUnaryOperation { OperatorKind: UnaryOperatorKind.Not } not:
                 return $"(not {T(not.Operand, old)})";
             case IUnaryOperation { OperatorKind: UnaryOperatorKind.Minus } minus:
@@ -69,6 +81,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
             case IUnaryOperation { OperatorKind: UnaryOperatorKind.Plus } plus:
                 return T(plus.Operand, old);
             case IBinaryOperation binary:
+                Environment?.Check(binary);
                 return Binary(binary, old);
             case IConditionalOperation { WhenFalse: { } whenFalse } conditional:
                 return $"(ite {T(conditional.Condition, old)} {T(conditional.WhenTrue, old)} {T(whenFalse, old)})";
@@ -76,7 +89,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
                 string value = T(coalesce.Value, old);
                 return $"(ite (= {value} {Null(coalesce.Value.Type)}) {T(coalesce.WhenNull, old)} {value})";
             case IIsTypeOperation isType:
-                return Function($"is {Display(isType.TypeOperand)}", new[] { SortOf(isType.ValueOperand.Type) }, "Bool", old: false, new[] { T(isType.ValueOperand, old) });
+                return Function($"is {Display(isType.TypeOperand)}", new[] { SortOf(isType.ValueOperand.Type) }, "Bool", old: false, Stability.Immutable, new[] { T(isType.ValueOperand, old) });
             case IInvocationOperation invocation:
                 return Call(invocation, old);
             default:
@@ -90,7 +103,13 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
         string right = T(binary.RightOperand, old);
         string leftSort = SortOf(binary.LeftOperand.Type);
         string rightSort = SortOf(binary.RightOperand.Type);
-        switch (binary.OperatorKind)
+        return Binary(binary.OperatorKind, left, right, leftSort, rightSort, binary.RightOperand.ConstantValue.Value);
+    }
+
+    /// <summary>A binary operator applied to translated operands; <paramref name="rightConstant"/> is the right operand's constant value, if any.</summary>
+    public static string Binary(BinaryOperatorKind kind, string left, string right, string leftSort, string rightSort, object? rightConstant)
+    {
+        switch (kind)
         {
             case BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.And when leftSort == "Bool":
                 return $"(and {left} {right})";
@@ -104,10 +123,10 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
                     throw new UntranslatableException($"== between sorts {leftSort} and {rightSort}");
                 }
 
-                return binary.OperatorKind == BinaryOperatorKind.Equals ? $"(= {left} {right})" : $"(not (= {left} {right}))";
+                return kind == BinaryOperatorKind.Equals ? $"(= {left} {right})" : $"(not (= {left} {right}))";
             case BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual or BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual
                 when IsArithmetic(leftSort) && leftSort == rightSort:
-                string op = binary.OperatorKind switch
+                string op = kind switch
                 {
                     BinaryOperatorKind.LessThan => "<",
                     BinaryOperatorKind.LessThanOrEqual => "<=",
@@ -123,7 +142,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
                 return $"(* {left} {right})";
             case BinaryOperatorKind.Divide when leftSort == "Real":
                 return $"(/ {left} {right})";
-            case BinaryOperatorKind.Divide or BinaryOperatorKind.Remainder when leftSort == "Int" && binary.RightOperand.ConstantValue.Value is { } divisor:
+            case BinaryOperatorKind.Divide or BinaryOperatorKind.Remainder when leftSort == "Int" && rightConstant is { } divisor:
                 // C# truncates toward zero; SMT-LIB div is Euclidean, so divide the magnitudes and restore the sign.
                 decimal c = System.Convert.ToDecimal(divisor, CultureInfo.InvariantCulture);
                 string magnitude = Integer(Math.Abs(c));
@@ -133,22 +152,25 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
                     quotient = $"(- {quotient})";
                 }
 
-                return binary.OperatorKind == BinaryOperatorKind.Divide ? quotient : $"(- {left} (* {right} {quotient}))";
+                return kind == BinaryOperatorKind.Divide ? quotient : $"(- {left} (* {right} {quotient}))";
             default:
-                throw new UntranslatableException($"operator {binary.OperatorKind} on {leftSort}");
+                throw new UntranslatableException($"operator {kind} on {leftSort}");
         }
     }
 
     private string Call(IInvocationOperation invocation, bool old)
     {
         IMethodSymbol method = invocation.TargetMethod;
+        Environment?.Check(invocation);
         IOperation[] arguments = invocation.Arguments.OrderBy(static a => a.Parameter?.Ordinal ?? 0).Select(static a => a.Value).ToArray();
         if (SymbolEqualityComparer.Default.Equals(method.ContainingType, symbols.Contract))
         {
             switch (method.Name)
             {
                 case "Result":
-                    return Const("result", SortOf(method.TypeArguments[0]), Local);
+                    return Environment is { } environment
+                        ? environment.Result(SortOf(method.TypeArguments[0]))
+                        : Const("result", SortOf(method.TypeArguments[0]), Local);
                 case "OldValue":
                     return T(arguments[0], old: true);
                 case "ValueAtReturn":
@@ -196,9 +218,9 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
 
         domain.AddRange(sorts);
         values.AddRange(translated);
-        string parameters = string.Join(", ", method.Parameters.Select(static p => Display(p.Type)));
+        string parameters = string.Join(", ", method.Parameters.Select(p => Display(p.Type)));
         string owner = invocation.Instance is { } i ? Display(i.Type) : Display(method.ContainingType);
-        return Function($"{owner}.{method.Name}({parameters})", domain, SortOf(method.ReturnType), old, values);
+        return Function($"{owner}.{method.Name}({parameters})", domain, SortOf(method.ReturnType), old, StabilityOf(method), values);
     }
 
     private string Quantifier(IInvocationOperation invocation, bool old)
@@ -209,10 +231,12 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
         IAnonymousFunctionOperation lambda = Lambda(predicate) ?? throw new UntranslatableException("the quantifier's predicate is not a lambda");
         IOperation body = FragmentWalker.Body(predicate) ?? throw new UntranslatableException("the quantifier's predicate is not one expression");
         IParameterSymbol index = lambda.Symbol.Parameters[0];
+        string suffix = string.Empty;
         string name = Quote(index.Name);
         while (declared.Contains($"{Global}{name}") || declared.Contains($"{Local}{name}") || bound.ContainsValue(name))
         {
-            name = Quote(index.Name + "'");
+            suffix += "'";
+            name = Quote(index.Name + suffix);
         }
 
         bound[index] = name;
@@ -257,6 +281,11 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
             return name;
         }
 
+        if (Environment is { } environment)
+        {
+            return environment.Parameter(parameter);
+        }
+
         string sort = SortOf(parameter.Type);
         bool clauseParameter = parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.AnonymousFunction };
         if (parameterNames is null || !clauseParameter)
@@ -275,7 +304,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
     }
 
     /// <summary>A state-dependent read: a constant (static, no arguments) or a function of the receiver and arguments.</summary>
-    private string Apply(bool old, string name, IOperation? instance, IReadOnlyList<IOperation> arguments, ITypeSymbol? type)
+    private string Apply(bool old, Stability stability, string name, IOperation? instance, IReadOnlyList<IOperation> arguments, ITypeSymbol? type)
     {
         var domain = new List<string>();
         var values = new List<string>();
@@ -291,24 +320,25 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
             values.Add(T(argument, old));
         }
 
-        return Function(name, domain, SortOf(type), old, values);
+        return Function(name, domain, SortOf(type), old, stability, values);
     }
 
-    private string Function(string name, IReadOnlyList<string> domain, string range, bool old, IReadOnlyList<string> values)
+    /// <summary>Applies an uninterpreted function, declaring it; a function of the state gets one symbol per state.</summary>
+    public string Function(string name, IReadOnlyList<string> domain, string range, bool old, Stability stability, IReadOnlyList<string> values)
     {
-        string symbol = Quote(old ? "old " + name : name);
+        string symbol = Quote(Environment is { } environment ? name + environment.Version(stability, old) : old ? "old " + name : name);
         Declare(Global, domain.Count == 0 ? $"(declare-const {symbol} {range})" : $"(declare-fun {symbol} ({string.Join(" ", domain)}) {range})");
         return values.Count == 0 ? symbol : $"({symbol} {string.Join(" ", values)})";
     }
 
-    private string Const(string symbol, string sort, string scope)
+    public string Const(string symbol, string sort, string scope)
     {
         Declare(scope, $"(declare-const {symbol} {sort})");
         declared.Add(scope + symbol);
         return symbol;
     }
 
-    private string Convert(string term, ITypeSymbol? from, ITypeSymbol? to)
+    public string Convert(string term, ITypeSymbol? from, ITypeSymbol? to)
     {
         string source = SortOf(from);
         string target = SortOf(to);
@@ -317,7 +347,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
             _ when source == target => term,
             ("Int", "Real") => $"(to_real {term})",
             ("Real", "Int") => $"(ite (>= {term} 0.0) (to_int {term}) (- (to_int (- {term}))))",
-            _ => Function($"convert {source.Trim('|')} {target.Trim('|')}", new[] { source }, target, old: false, new[] { term }),
+            _ => Function($"convert {source.Trim('|')} {target.Trim('|')}", new[] { source }, target, old: false, Stability.Immutable, new[] { term }),
         };
     }
 
@@ -368,12 +398,15 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
         return symbol;
     }
 
-    private string SortOf(ITypeSymbol? type)
+    /// <summary>The SMT-LIB sort of a C# type, declaring it if it isn't built in.</summary>
+    public string SortOf(ITypeSymbol? type)
     {
         if (type is null)
         {
             throw new UntranslatableException("an expression without a type");
         }
+
+        type = Environment?.Map(type) ?? type;
 
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum, EnumUnderlyingType: { } underlying })
         {
@@ -406,7 +439,7 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
         }
     }
 
-    private static string Owner(ISymbol member, IOperation? instance) =>
+    private string Owner(ISymbol member, IOperation? instance) =>
         instance?.Type is { } type ? Display(type) : Display(member.ContainingType);
 
     private static bool IsArithmetic(string sort) => sort is "Int" or "Real";
@@ -422,11 +455,66 @@ internal sealed class SmtTranslator(KnownSymbols symbols, FragmentWalker walker,
         return value < 0 ? $"(- {text})" : text;
     }
 
-    private static string Display(ITypeSymbol? type) =>
-        type is null ? "?" : (type.IsReferenceType ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) : type).ToDisplayString(TypeFormat);
+    /// <summary>
+    /// What can change the value of a pure read: nothing (strings, numbers, lengths of arrays), only code outside the body
+    /// (array elements, since bodies that write arrays aren't modelled), or any assignment to a field.
+    /// </summary>
+    private static Stability StabilityOf(ISymbol member)
+    {
+        bool value = IsValue(member.ContainingType);
+        return member switch
+        {
+            IFieldSymbol { IsStatic: true, IsReadOnly: true } => Stability.Immutable,
+            IPropertySymbol { Name: "Length" or "LongLength" or "Rank", ContainingType.SpecialType: SpecialType.System_Array } => Stability.Immutable,
+            IPropertySymbol { IsStatic: false } when value => Stability.Immutable,
+            IMethodSymbol method when (value || method.ContainingType.ToDisplayString() == "System.Math") && method.Parameters.All(static p => IsValue(p.Type)) => Stability.Immutable,
+            _ => Stability.Heap,
+        };
+    }
+
+    private static bool IsValue(ITypeSymbol? type) =>
+        type is not null && (type.TypeKind == TypeKind.Enum || type.SpecialType == SpecialType.System_String || PurityRules.IsPrimitive(type));
+
+    // Interface and implementation may differ in nullable annotations, which must not make two sorts of one type.
+    public string Display(ITypeSymbol? type) => type is null ? "?" : Environment is { } environment ? environment.Map(type).ToDisplayString(PlainTypeFormat) : Name(type);
+
+    private static string Name(ITypeSymbol type) =>
+        (type.IsReferenceType ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) : type).ToDisplayString(TypeFormat);
 
     /// <summary>A quoted SMT-LIB symbol; <c>|</c> and <c>\</c> can't appear inside one, so they become <c>/</c>.</summary>
     public static string Quote(string name) => "|" + name.Replace('|', '/').Replace('\\', '/') + "|";
+}
+
+/// <summary>What can change the value of an uninterpreted function between two states of a method body.</summary>
+internal enum Stability
+{
+    Immutable,
+    Memory,
+    Heap,
+}
+
+/// <summary>The state a method body, or a clause about one of its states, is translated in.</summary>
+internal interface ISmtEnvironment
+{
+    string Parameter(IParameterSymbol parameter);
+
+    string Local(ILocalReferenceOperation local);
+
+    string This(IInstanceReferenceOperation instance);
+
+    string Result(string sort);
+
+    /// <summary>The value of a member read on the receiver, or null when <paramref name="operation"/> reads something else.</summary>
+    string? Member(IOperation operation, bool old);
+
+    /// <summary>The suffix that names a function in the current (or entry) state.</summary>
+    string Version(Stability stability, bool old);
+
+    /// <summary>Throws <see cref="UntranslatableException"/> for calls that the purity rules allow in clauses but a proof can't rely on.</summary>
+    void Check(IOperation operation);
+
+    /// <summary>Replaces type parameters of a contract class by the types the verified class uses.</summary>
+    ITypeSymbol Map(ITypeSymbol type);
 }
 
 /// <summary>A clause the translator can't express in SMT-LIB.</summary>
