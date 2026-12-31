@@ -13,14 +13,16 @@ namespace ContractCheck.Analyzers;
 
 /// <summary>
 /// Emits an SMT-LIB 2.6 script for every contract interface and every <c>Dbc.Loop</c> chain in code marked
-/// <c>[DecidableContracts]</c>: declarations, each clause as a named <c>define-fun</c>, and consistency queries. The
-/// scripts become constants of <c>ContractCheck.Generated.SmtLib</c>; the package's MSBuild target writes them to
-/// <c>.smt2</c> files when <c>ContractCheckEmitSmtLib</c> is <c>true</c>.
+/// <c>[DecidableContracts]</c>: declarations, each clause as a named <c>define-fun</c>, and consistency queries. A class
+/// marked <c>[DecidableContracts]</c> that implements such an interface also gets a <c>Verify_*</c> script with the
+/// verification conditions of its members (<see cref="ImplementationVerifier"/>). The scripts become constants of
+/// <c>ContractCheck.Generated.SmtLib</c>; the package's MSBuild target writes them to <c>.smt2</c> files when
+/// <c>ContractCheckEmitSmtLib</c> is <c>true</c>.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class SmtLibGenerator : IIncrementalGenerator
 {
-    private static readonly SymbolDisplayFormat MemberFormat = new(
+    internal static readonly SymbolDisplayFormat MemberFormat = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameOnly,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         memberOptions: SymbolDisplayMemberOptions.IncludeContainingType | SymbolDisplayMemberOptions.IncludeParameters,
@@ -37,10 +39,17 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
                 static (syntax, cancellationToken) => Transform(syntax, cancellationToken))
             .SelectMany(static (models, _) => models.Items)
             .Collect();
-        context.RegisterSourceOutput(clauses, static (output, all) => Emit(output, all));
+        IncrementalValueProvider<ImmutableArray<VerificationScript>> classes = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
+                static (syntax, cancellationToken) => ImplementationVerifier.Verify(syntax, cancellationToken))
+            .Where(static script => script is not null)
+            .Select(static (script, _) => script!)
+            .Collect();
+        context.RegisterSourceOutput(clauses.Combine(classes), static (output, all) => Emit(output, all.Left, all.Right));
     }
 
-    private static string? Name(InvocationExpressionSyntax invocation) => invocation.Expression switch
+    internal static string? Name(InvocationExpressionSyntax invocation) => invocation.Expression switch
     {
         MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
         SimpleNameSyntax simple => simple.Identifier.ValueText,
@@ -95,7 +104,7 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
         string member = string.Empty;
         if (!invariantForm)
         {
-            if (Selected(context, selectorBody) is not { } selected)
+            if (Selected(context.Model, selectorBody, context.CancellationToken) is not { } selected)
             {
                 return ImmutableArray<ClauseModel>.Empty;
             }
@@ -244,7 +253,7 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
         return null;
     }
 
-    private static ISymbol? Selected(TransformContext context, ExpressionSyntax body)
+    internal static ISymbol? Selected(SemanticModel model, ExpressionSyntax body, CancellationToken cancellationToken)
     {
         while (body is ParenthesizedExpressionSyntax or CastExpressionSyntax)
         {
@@ -252,7 +261,7 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
         }
 
         return body is InvocationExpressionSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax
-            ? context.Model.GetSymbolInfo(body, context.CancellationToken).Symbol
+            ? model.GetSymbolInfo(body, cancellationToken).Symbol
             : null;
     }
 
@@ -263,11 +272,11 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
         _ => new List<string>(),
     };
 
-    private static string OneLine(string text) => string.Join(" ", text.Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries));
+    internal static string OneLine(string text) => string.Join(" ", text.Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries));
 
-    private static void Emit(SourceProductionContext output, ImmutableArray<ClauseModel> clauses)
+    private static void Emit(SourceProductionContext output, ImmutableArray<ClauseModel> clauses, ImmutableArray<VerificationScript> classes)
     {
-        if (clauses.IsDefaultOrEmpty)
+        if (clauses.IsDefaultOrEmpty && classes.IsDefaultOrEmpty)
         {
             return;
         }
@@ -285,11 +294,19 @@ public sealed class SmtLibGenerator : IIncrementalGenerator
             output.AddSource($"SmtLib.{name}.smt2.g.cs", ScriptSource(name, title, script));
         }
 
+        foreach (VerificationScript verification in classes.OrderBy(static c => c.Key, StringComparer.Ordinal))
+        {
+            string name = UniqueName(names, "Verify_" + Identifier(verification.ClassName));
+            string title = $"the implementation {verification.ClassName}";
+            scripts.Add((name, title));
+            output.AddSource($"SmtLib.{name}.smt2.g.cs", ScriptSource(name, title, verification.Script));
+        }
+
         var index = new StringBuilder();
         index.AppendLine("// <auto-generated/>");
         index.AppendLine("namespace ContractCheck.Generated");
         index.AppendLine("{");
-        index.AppendLine("    /// <summary>SMT-LIB 2.6 scripts of the [DecidableContracts] clauses of this assembly, generated by ContractCheck.</summary>");
+        index.AppendLine("    /// <summary>SMT-LIB 2.6 scripts of the [DecidableContracts] clauses and classes of this assembly, generated by ContractCheck.</summary>");
         index.AppendLine("    internal static partial class SmtLib");
         index.AppendLine("    {");
         index.AppendLine("        /// <summary>Every script, by name.</summary>");

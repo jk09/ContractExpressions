@@ -218,7 +218,7 @@ public sealed class SmtLibGeneratorTests
     }
 
     /// <summary>The answers z3 gives for a script; skips the test when z3 isn't on PATH.</summary>
-    private static string[] Z3(string script)
+    internal static string[] Z3(string script)
     {
         string? z3 = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator)

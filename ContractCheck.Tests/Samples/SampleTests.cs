@@ -7,6 +7,7 @@ using ContractCheck.Samples.Inventory;
 using ContractCheck.Samples.Max;
 using ContractCheck.Samples.Operations;
 using ContractCheck.Samples.Stack;
+using ContractCheck.Samples.Verified;
 
 namespace ContractCheck.Tests.Samples;
 
@@ -354,4 +355,40 @@ public class InventorySampleTests
         Expect.Violation(ContractFailureKind.Precondition, () => proxy.ReserveAsync("", 1));
         Expect.Violation(ContractFailureKind.Precondition, () => proxy.RestockAsync("apple", 0));
     }
+}
+
+/// <summary>The verified sample behaves as proven; <c>VerificationConditionTests</c> checks the proof.</summary>
+public class WalletSampleTests
+{
+    [Fact]
+    public void Members_keep_their_contracts()
+    {
+        IWallet wallet = Dbc.Make<IWallet>(new Wallet());
+
+        Assert.True(wallet.IsEmpty);
+        wallet.Deposit(40);
+        wallet.DepositCoins(5);
+        Assert.Equal(45, wallet.Balance);
+        Assert.False(wallet.TryWithdraw(46));
+        Assert.True(wallet.TryWithdraw(10));
+        wallet.Withdraw(1);
+        Assert.Equal(34, wallet.Balance);
+        Assert.Equal(3, wallet.Tens());
+        Assert.Equal(9, wallet.Largest([-2, 9, 4]));
+    }
+
+    [Fact]
+    public void An_uncovered_withdrawal_throws_and_leaves_the_balance()
+    {
+        IWallet wallet = Dbc.Make<IWallet>(new Wallet());
+        wallet.Deposit(5);
+
+        Assert.Throws<InvalidOperationException>(() => wallet.Withdraw(6));
+
+        Assert.Equal(5, wallet.Balance);
+    }
+
+    [Fact]
+    public void Withdrawing_nothing_violates_the_precondition() =>
+        Expect.Violation(ContractFailureKind.Precondition, () => Dbc.Make<IWallet>(new Wallet()).Withdraw(0));
 }

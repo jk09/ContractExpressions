@@ -6,7 +6,11 @@ namespace ContractCheck;
 /// with uninterpreted pure functions, and bounded integer quantifiers (<c>Contract.ForAll/Exists(lo, hi, i =&gt; …)</c>)
 /// without alternation. Clauses outside it are reported as warning CCK0009.
 /// </summary>
-/// <remarks>Only the analyzer reads this attribute; it changes nothing at run time.</remarks>
+/// <remarks>
+/// On a class that implements an interface with decidable contracts, it also asks for a <c>Verify_*</c> SMT-LIB script with
+/// the verification conditions of the class's members. Only the analyzer and the source generator read this attribute; it
+/// changes nothing at run time.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Constructor | AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
 public sealed class DecidableContractsAttribute : Attribute
 {
