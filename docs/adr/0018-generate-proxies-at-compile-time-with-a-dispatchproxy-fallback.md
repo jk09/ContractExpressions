@@ -1,6 +1,6 @@
 # 0018. Generate proxies at compile time, with a DispatchProxy fallback
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-26
 - Features: Enforcement
 - Spec: quartz-willow-x7kgtw
