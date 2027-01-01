@@ -1,6 +1,6 @@
 # 0019. Verify implementations by symbolic execution in the generator
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-27
 - Features: Decidability
 - Spec: summit-ledger-k7p2qw

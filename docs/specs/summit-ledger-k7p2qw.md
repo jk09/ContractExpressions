@@ -6,12 +6,12 @@
 | --- | --- |
 | **Feature name** | Verification conditions (VCs) for `[DecidableContracts]` implementations |
 | **Spec ID** | summit-ledger-k7p2qw |
-| **Status** | Active |
+| **Status** | Done |
 | **Author** | Claude (Claude Code session for jk09) |
 | **Owner** | jk09 |
 | **Reviewers** | jk09 |
 | **Created on** | 2026-12-26 21:00 +00:00 |
-| **Last updated** | 2026-12-27 12:55 +00:00 |
+| **Last updated** | 2026-12-31 10:34 +00:00 |
 | **Affected features** | `ContractCheck/Features/Decidability` (VC generation, docs); `ContractCheck.Analyzers` (`SmtTranslator` gains a state-aware mode, new `SymbolicExecutor`/`VcBuilder`, `SmtLibGenerator` emits `Verify_*` scripts); `ContractCheck.Samples` (new `Verified/Wallet` sample) |
 | **Target release** | ContractCheck 0.2.0 |
 | **Related links** | harbor-quill-r6n2vx and ADR 0017 (SMT-LIB scripts), whose follow-up list includes "verification conditions for implementations"; ember-trellis-p3w9qd (loop clauses); design doc §2.3–2.5 (Hoare logic, weakest preconditions, loop rule) and §10.1 (deductive verifiers) |
@@ -194,3 +194,4 @@
 - Loop rule: the class invariants aren't added to a loop's invariants. A loop that calls members of `this` has to state the ones it needs, as `Wallet.DepositCoins` does.
 - Also not verified, with the reason: async and generic members, `ref`/`out`/`in` parameters, events, a getter or `[Pure]` member that changes state, and a contract member with preconditions called inside a larger expression.
 - Also rejected, because the uninterpreted-function view would be wrong for them: delegate calls, user-defined operators and `Equals`, boxing, and reads such as `DateTime.Now` that differ within one state.
+- ADR 0019 was drafted with Status `Proposed` and accepted by the owner on 2026-12-31.
